@@ -12,8 +12,8 @@ class TransaksiController extends Controller
      */
     public function index()
     {
-        $transaksis = \App\Models\Transaksi::latest()->get();
-    return view('transaksi.index', compact('transaksis'));
+        $transaksis = Transaksi::latest()->get(); // ambil semua transaksi
+        return view('transaksi.index', compact('transaksis'));
     }
 
     /**
@@ -29,16 +29,22 @@ class TransaksiController extends Controller
      */
     public function store(Request $request)
     {
-         $request->validate([
-        'tanggal' => 'required',
-        'jenis' => 'required',
-        'jumlah' => 'required|numeric',
+         $validated = $request->validate([
+        'tanggal' => 'required|date',
+        'jenis' => 'required|in:pemasukan,pengeluaran',
+        'jumlah' => 'required|numeric|min:0',
+        'keterangan' => 'required|string'
     ]);
 
-    \App\Models\Transaksi::create($request->all());
+    Transaksi::create([
+        'tanggal' => $validated['tanggal'],
+        'jenis' => strtolower($validated['jenis']), // pastikan huruf kecil
+        'jumlah' => $validated['jumlah'],
+        'keterangan' => $validated['keterangan'],
+    ]);
 
     return redirect()->route('transaksi.index')
-                     ->with('success', 'Transaksi berhasil ditambahkan');
+        ->with('success', 'Transaksi berhasil ditambahkan');
     }
 
     /**

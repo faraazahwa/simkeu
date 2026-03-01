@@ -49,6 +49,7 @@ class DashboardController extends Controller
         // Total keseluruhan (opsional, kalau mau)
         $totalPemasukan = Transaksi::where('jenis', 'pemasukan')->sum('jumlah');
         $totalPengeluaran = Transaksi::where('jenis', 'pengeluaran')->sum('jumlah');
+        $adaDataTahunIni = Transaksi::whereYear('tanggal', $tahunIni)->exists();
 
         return view('dashboard', compact(
             'pemasukanBulanIni',
@@ -57,7 +58,9 @@ class DashboardController extends Controller
             'pemasukanPerBulan',
             'pengeluaranPerBulan',
             'totalPemasukan',
-            'totalPengeluaran'
+            'totalPengeluaran',
+            'tahunIni',
+            'adaDataTahunIni'
         ));
     }
 }

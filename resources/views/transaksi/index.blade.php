@@ -5,17 +5,36 @@
         </h2>
     </x-slot>
 
-    <div class="py-6">
-        <div class="max-w-7xl mx-auto sm:px-6 lg:px-8">
+    <div class="py-6 max-w-7xl mx-auto sm:px-6 lg:px-8 space-y-6">
 
-            <div class="bg-white shadow-sm sm:rounded-lg p-6">
-                
-                <a href="{{ route('transaksi.create') }}" 
-                  style="background-color:#2563eb; color:white; padding:10px 20px; border-radius:8px; display:inline-block; text-decoration:none;">
-                + Tambah Transaksi
-                </a>
+        <!-- Tombol Tambah Transaksi -->
+        <div class="flex justify-end">
+            <a href="{{ route('transaksi.create') }}" class="bg-red-600 text-white px-4 py-2 rounded">
+              + Tambah Pengeluaran
+            </a>
+        </div>
 
-                <table class="mt-4 w-full border">
+        <!-- Grafik Ringkasan -->
+        <div class="grid grid-cols-2 gap-6">
+            <!-- Grafik Pengeluaran -->
+            <div class="bg-white shadow p-4 rounded-lg">
+                <h3 class="font-semibold mb-4">Ringkasan Pengeluaran</h3>
+                <canvas id="grafikPengeluaran"></canvas>
+            </div>
+
+            <!-- Grafik Pemasukan -->
+            <div class="bg-white shadow p-4 rounded-lg">
+                <h3 class="font-semibold mb-4">Ringkasan Pemasukan</h3>
+                <canvas id="grafikPemasukan"></canvas>
+            </div>
+        </div>
+
+        <!-- Riwayat Transaksi -->
+        <div class="bg-white shadow p-4 rounded-lg">
+            <h3 class="font-semibold mb-4">Riwayat Transaksi</h3>
+
+            <div class="overflow-y-auto" style="max-height: 260px;"> <!-- tinggi kotak cukup untuk 5 transaksi -->
+                <table class="w-full border">
                     <thead>
                         <tr class="bg-gray-200">
                             <th class="p-2">Tanggal</th>
@@ -41,8 +60,67 @@
                         @endforelse
                     </tbody>
                 </table>
-
             </div>
         </div>
     </div>
+
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+        const transaksis = @json($transaksis);
+
+        function ringkasanKategori(jenis) {
+            const kategori = {};
+            transaksis.filter(t => t.jenis.toLowerCase() === jenis.toLowerCase()).forEach(t => {
+                if(kategori[t.keterangan]) {
+                    kategori[t.keterangan] += t.jumlah;
+                } else {
+                    kategori[t.keterangan] = t.jumlah;
+                }
+            });
+            return kategori;
+        }
+
+        // Pengeluaran
+        const dataPengeluaran = ringkasanKategori('pengeluaran');
+        const ctxPengeluaran = document.getElementById('grafikPengeluaran').getContext('2d');
+        new Chart(ctxPengeluaran, {
+            type: 'bar',
+            data: {
+                labels: Object.keys(dataPengeluaran),
+                datasets: [{
+                    label: 'Jumlah Pengeluaran',
+                    data: Object.values(dataPengeluaran),
+                    backgroundColor: 'rgba(239, 68, 68, 0.7)'
+                }]
+            },
+            options: {
+                indexAxis: 'y',
+                responsive: true,
+                plugins: { legend: { display: false } },
+                scales: { x: { beginAtZero: true } }
+            }
+        });
+
+        // Pemasukan
+        const dataPemasukan = ringkasanKategori('pemasukan');
+        const ctxPemasukan = document.getElementById('grafikPemasukan').getContext('2d');
+        new Chart(ctxPemasukan, {
+            type: 'bar',
+            data: {
+                labels: Object.keys(dataPemasukan),
+                datasets: [{
+                    label: 'Jumlah Pemasukan',
+                    data: Object.values(dataPemasukan),
+                    backgroundColor: 'rgba(34, 197, 94, 0.7)'
+                }]
+            },
+            options: {
+                indexAxis: 'y',
+                responsive: true,
+                plugins: { legend: { display: false } },
+                scales: { x: { beginAtZero: true } }
+            }
+        });
+    </script>
 </x-app-layout>

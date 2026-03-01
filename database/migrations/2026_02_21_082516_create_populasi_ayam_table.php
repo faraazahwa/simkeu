@@ -13,10 +13,18 @@ return new class extends Migration
     {
         Schema::create('populasi_ayam', function (Blueprint $table) {
             $table->id();
-            $table->string('periode'); // contoh: Januari 2026
-            $table->integer('jumlah_awal');
-            $table->integer('jumlah_mati')->default(0);
-            $table->integer('jumlah_terjual')->default(0);
+            $table->string('periode');
+            $table->date('tanggal_mulai');
+            $table->date('tanggal_panen')->nullable();
+
+            $table->integer('ayam_masuk');
+            $table->integer('ayam_mati')->default(0);
+            $table->integer('ayam_terjual')->default(0);
+
+            $table->bigInteger('total_pembayaran')->nullable();
+
+            $table->enum('status', ['berjalan', 'selesai'])->default('berjalan');
+
             $table->timestamps();
         });
     }
