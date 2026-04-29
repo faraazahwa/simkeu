@@ -3,66 +3,160 @@
 <head>
     <meta charset="utf-8">
     <title>Laporan Tahunan</title>
+
     <style>
-        body { font-family: sans-serif; font-size: 12px; }
-        table { width: 100%; border-collapse: collapse; margin-top: 15px; }
-        th, td { border: 1px solid #000; padding: 6px; }
-        th { background: #f0f0f0; }
-        .text-right { text-align: right; }
-        .text-center { text-align: center; }
+        body {
+            font-family: DejaVu Sans, sans-serif;
+            font-size: 12px;
+            color: #333;
+        }
+
+        h1, h2, h3 {
+            margin: 0;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        .header h2 {
+            margin-bottom: 5px;
+        }
+
+        .box-summary {
+            margin-top: 10px;
+            margin-bottom: 20px;
+        }
+
+        .box-summary table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .box-summary th {
+            text-align: left;
+            background: #f3f4f6;
+        }
+
+        .box-summary td, .box-summary th {
+            padding: 8px;
+            border: 1px solid #ddd;
+        }
+
+        .table-data {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 10px;
+        }
+
+        .table-data th {
+            background: #e5e7eb;
+            text-align: center;
+        }
+
+        .table-data td {
+            border: 1px solid #ddd;
+            padding: 6px;
+        }
+
+        .text-right {
+            text-align: right;
+        }
+
+        .text-center {
+            text-align: center;
+        }
+
+        .pemasukan {
+            color: green;
+        }
+
+        .pengeluaran {
+            color: red;
+        }
+
+        .footer {
+            margin-top: 30px;
+            font-size: 11px;
+            text-align: right;
+        }
     </style>
 </head>
+
 <body>
 
-    <h2 style="text-align:center;">Laporan Keuangan Tahunan</h2>
-    <p style="text-align:center;">Tahun {{ $tahun }}</p>
+    <!-- HEADER -->
+    <div class="header">
+        <h2>LAPORAN KEUANGAN TAHUNAN</h2>
+        <p>Tahun {{ $tahun }}</p>
+    </div>
 
-    <h4>Ringkasan Tahunan</h4>
-    <table>
-        <tr>
-            <th>Total Pemasukan</th>
-            <td class="text-right">Rp {{ number_format($pemasukanTahunan,0,',','.') }}</td>
-        </tr>
-        <tr>
-            <th>Total Pengeluaran</th>
-            <td class="text-right">Rp {{ number_format($pengeluaranTahunan,0,',','.') }}</td>
-        </tr>
-        <tr>
-            <th>Laba / Rugi</th>
-            <td class="text-right">Rp {{ number_format($labaTahunan,0,',','.') }}</td>
-        </tr>
-    </table>
+    <!-- RINGKASAN -->
+    <div class="box-summary">
+        <h3>Ringkasan Keuangan</h3>
 
-    <h4>Rekap 12 Bulan</h4>
+        <table>
+            <tr>
+                <th>Total Pemasukan</th>
+                <td class="text-right pemasukan">
+                    Rp {{ number_format($pemasukanTahunan,0,',','.') }}
+                </td>
+            </tr>
+            <tr>
+                <th>Total Pengeluaran</th>
+                <td class="text-right pengeluaran">
+                    Rp {{ number_format($pengeluaranTahunan,0,',','.') }}
+                </td>
+            </tr>
+            <tr>
+                <th>Laba / Rugi</th>
+                <td class="text-right">
+                    Rp {{ number_format($labaTahunan,0,',','.') }}
+                </td>
+            </tr>
+        </table>
+    </div>
 
-    <table>
+    <!-- REKAP BULAN -->
+    <h3>Rekapitulasi Bulanan</h3>
+
+    <table class="table-data">
         <thead>
             <tr>
                 <th>Bulan</th>
-                <th class="text-right">Pemasukan</th>
-                <th class="text-right">Pengeluaran</th>
-                <th class="text-right">Laba / Rugi</th>
+                <th>Pemasukan</th>
+                <th>Pengeluaran</th>
+                <th>Laba / Rugi</th>
             </tr>
         </thead>
         <tbody>
             @foreach($rekapTahunan as $data)
-                <tr>
-                    <td>
-                        {{ \Carbon\Carbon::create()->month($data['bulan'])->translatedFormat('F') }}
-                    </td>
-                    <td class="text-right">
-                        Rp {{ number_format($data['pemasukan'],0,',','.') }}
-                    </td>
-                    <td class="text-right">
-                        Rp {{ number_format($data['pengeluaran'],0,',','.') }}
-                    </td>
-                    <td class="text-right">
-                        Rp {{ number_format($data['laba'],0,',','.') }}
-                    </td>
-                </tr>
+            <tr>
+                <td class="text-center">
+                    {{ \Carbon\Carbon::create()->month($data['bulan'])->translatedFormat('F') }}
+                </td>
+
+                <td class="text-right pemasukan">
+                    Rp {{ number_format($data['pemasukan'],0,',','.') }}
+                </td>
+
+                <td class="text-right pengeluaran">
+                    Rp {{ number_format($data['pengeluaran'],0,',','.') }}
+                </td>
+
+                <td class="text-right">
+                    Rp {{ number_format($data['laba'],0,',','.') }}
+                </td>
+            </tr>
             @endforeach
         </tbody>
     </table>
+
+    <!-- FOOTER -->
+    <div class="footer">
+        Dicetak pada: {{ date('d M Y') }}
+    </div>
 
 </body>
 </html>

@@ -77,7 +77,7 @@ class PengaturanController extends Controller
         ]);
 
         // Simpan ke database (misal ada kolom 'theme') atau session
-        $user->theme = $validated['theme'];
+        $user->theme = $request->theme ?? 'light';
         $user->save();
 
         return redirect()->route('pengaturan.preferensi')

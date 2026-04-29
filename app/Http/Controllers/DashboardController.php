@@ -1,66 +1,83 @@
 <?php
 
 namespace App\Http\Controllers;
+
 use Illuminate\Http\Request;
-use Carbon\Carbon;
+use App\Models\Populasi;
 use App\Models\Transaksi;
+use App\Models\Periode;
 
 class DashboardController extends Controller
 {
-    public function index()
+   public function index(Request $request)
     {
-        $bulanIni = Carbon::now()->month;
-        $tahunIni = Carbon::now()->year;
+        // =========================
+        // AMBIL PERIODE AKTIF DULU, JIKA TIDAK ADA AMBIL TERAKHIR
+        // =========================
+        $periode = Periode::where('status', 'aktif')->first();
 
-        // Total Pemasukan Bulan Ini
-        $pemasukanBulanIni = Transaksi::where('jenis', 'pemasukan')
-            ->whereMonth('tanggal', $bulanIni)
-            ->whereYear('tanggal', $tahunIni)
-            ->sum('jumlah');
+        if (!$periode) {
+            $periode = Periode::latest()->first();
+        }
+        // default nilai
+        $pemasukan = 0;
+        $pengeluaran = 0;
+        $populasi_awal = 0;
+        $ayam_mati = 0;
 
-        // Total Pengeluaran Bulan Ini
-        $pengeluaranBulanIni = Transaksi::where('jenis', 'pengeluaran')
-            ->whereMonth('tanggal', $bulanIni)
-            ->whereYear('tanggal', $tahunIni)
-            ->sum('jumlah');
+        if ($periode) {
 
-        // Saldo bulan ini
-        $saldo = $pemasukanBulanIni - $pengeluaranBulanIni;
+            $populasi = Populasi::where('periode_id', $periode->id)
+                ->latest()
+                ->first();
 
-        // Data per bulan untuk grafik
-        $bulan = ['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
-        $pemasukanPerBulan = [];
-        $pengeluaranPerBulan = [];
+            if ($populasi) {
+                $populasi_awal = $populasi->ayam_masuk;
+                $ayam_mati = $populasi->ayam_mati;
+            }
 
-        foreach($bulan as $index => $namaBulan){
-            $bulanNumber = $index + 1;
-
-            $pemasukanPerBulan[$namaBulan] = Transaksi::where('jenis','pemasukan')
-                ->whereMonth('tanggal', $bulanNumber)
-                ->whereYear('tanggal', $tahunIni)
+            $pemasukan = Transaksi::where('periode_id', $periode->id)
+                ->where('jenis', 'pemasukan')
                 ->sum('jumlah');
 
-            $pengeluaranPerBulan[$namaBulan] = Transaksi::where('jenis','pengeluaran')
-                ->whereMonth('tanggal', $bulanNumber)
-                ->whereYear('tanggal', $tahunIni)
+            $pengeluaran = Transaksi::where('periode_id', $periode->id)
+                ->where('jenis', 'pengeluaran')
                 ->sum('jumlah');
         }
 
-        // Total keseluruhan (opsional, kalau mau)
-        $totalPemasukan = Transaksi::where('jenis', 'pemasukan')->sum('jumlah');
-        $totalPengeluaran = Transaksi::where('jenis', 'pengeluaran')->sum('jumlah');
-        $adaDataTahunIni = Transaksi::whereYear('tanggal', $tahunIni)->exists();
+        // =========================
+        // GRAFIK
+        // =========================
+        $tahun = $request->tahun ?? date('Y');
+
+        $dataBulanan = Transaksi::selectRaw('
+                MONTH(tanggal) as bulan,
+                SUM(CASE WHEN jenis = "pemasukan" THEN jumlah ELSE 0 END) as pemasukan,
+                SUM(CASE WHEN jenis = "pengeluaran" THEN jumlah ELSE 0 END) as pengeluaran
+            ')
+            ->whereYear('tanggal', $tahun)
+            ->groupBy('bulan')
+            ->orderBy('bulan')
+            ->get();
+
+        $grafikPemasukan = array_fill(0, 12, 0);
+        $grafikPengeluaran = array_fill(0, 12, 0);
+
+        foreach ($dataBulanan as $d) {
+            $i = $d->bulan - 1;
+            $grafikPemasukan[$i] = $d->pemasukan;
+            $grafikPengeluaran[$i] = $d->pengeluaran;
+        }
 
         return view('dashboard', compact(
-            'pemasukanBulanIni',
-            'pengeluaranBulanIni',
-            'saldo',
-            'pemasukanPerBulan',
-            'pengeluaranPerBulan',
-            'totalPemasukan',
-            'totalPengeluaran',
-            'tahunIni',
-            'adaDataTahunIni'
+            'periode',
+            'pemasukan',
+            'pengeluaran',
+            'populasi_awal',
+            'ayam_mati',
+            'tahun',
+            'grafikPemasukan',
+            'grafikPengeluaran'
         ));
     }
 }

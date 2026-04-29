@@ -9,6 +9,9 @@
 
     <title>SIM Keuangan Peternak Ayam</title>
 
+    <link rel="manifest" href="/manifest.json">
+    <meta name="theme-color" content="#ffffff">
+
     <!-- PWA -->
     <link rel="manifest" href="/manifest.json">
     <meta name="theme-color" content="#1f2937">
@@ -58,7 +61,9 @@
                     ☰
                 </button>
 
-                <h1 class="font-semibold">{{ $title ?? 'Dashboard' }}</h1>
+                <h1 class="font-semibold">
+                    {{ $header ?? 'Dashboard' }}
+                </h1>
             </div>
 
             <!-- RIGHT AREA -->
@@ -88,14 +93,16 @@
                                 text-gray-900 dark:text-gray-100
                                 transition-colors duration-300">
 
-                        <a href="{{ route('profile.edit') }}"
+                        <a href="{{ route('pengaturan.profil') }}"
                            class="block px-4 py-2 hover:bg-gray-100 dark:hover:bg-gray-600">
                             Profil
                         </a>
 
                         <form method="POST" action="{{ route('logout') }}">
                             @csrf
-                            <button class="w-full text-left px-4 py-2 hover:bg-gray-100 dark:hover:bg-gray-600">
+                            <button type="submit"
+                                onclick="return confirm('Apakah Anda yakin ingin keluar dari sistem?')"
+                                class="w-full text-left px-4 py-2 hover:bg-gray-100 dark:hover:bg-gray-600">
                                 Keluar
                             </button>
                         </form>
@@ -134,17 +141,28 @@ if ('serviceWorker' in navigator) {
     });
 
     navigator.serviceWorker.addEventListener('controllerchange', () => {
-        window.location.reload();
+        window.location.href = "/populasi";
     });
 }
 </script>
 
-<!-- STATUS ONLINE / OFFLINE -->
 <script>
+// =============================
+// GLOBAL STATE (ANTI ERROR)
+// =============================
+window.SyncState = window.SyncState || {
+    forceOffline: false,
+    wasOffline: false
+};
+
+// =============================
+// STATUS UI
+// =============================
 const statusBar = document.getElementById('statusKoneksi');
-let wasOffline = false;
 
 function showStatus(message, bgColor) {
+    if (!statusBar) return;
+
     statusBar.textContent = message;
 
     statusBar.className =
@@ -162,15 +180,32 @@ function showStatus(message, bgColor) {
     }, 3000);
 }
 
+// =============================
+// ONLINE / OFFLINE EVENT
+// =============================
 window.addEventListener('offline', () => {
-    wasOffline = true;
+    window.SyncState.forceOffline = true;
+    window.SyncState.wasOffline = true;
     showStatus("Anda sedang offline", "bg-rose-500/50");
 });
 
-window.addEventListener('online', () => {
-    if (wasOffline) {
+window.addEventListener('online', async () => {
+
+    console.log("🌐 EVENT ONLINE TERPICU");
+
+    // 🔥 VALIDASI BENARAN KE SERVER
+    try {
+        await fetch("/ping", { method: "GET" });
+
+        window.SyncState.forceOffline = false;
+
         showStatus("Koneksi kembali online", "bg-emerald-500/50");
-        wasOffline = false;
+
+        // optional: langsung sync
+        syncQueue();
+
+    } catch {
+        console.log("❌ MASIH OFFLINE SEBENARNYA");
     }
 });
 </script>
@@ -178,29 +213,78 @@ window.addEventListener('online', () => {
 <!-- INSTALL PWA -->
 <script>
 let deferredPrompt;
-const installBtn = document.getElementById('installBtn');
 
-window.addEventListener('beforeinstallprompt', (e) => {
+window.addEventListener("beforeinstallprompt", (e) => {
     e.preventDefault();
     deferredPrompt = e;
-    installBtn.classList.remove('hidden');
+
+    const installBtn = document.getElementById("installBtn");
+    installBtn.classList.remove("hidden");
 });
 
-installBtn.addEventListener('click', async () => {
-    installBtn.classList.add('hidden');
+document.getElementById("installBtn").addEventListener("click", async () => {
+    if (!deferredPrompt) return;
 
-    if (deferredPrompt) {
-        deferredPrompt.prompt();
-        const { outcome } = await deferredPrompt.userChoice;
+    deferredPrompt.prompt();
 
-        if (outcome === 'accepted') {
-            console.log('User accepted install');
-        }
+    const { outcome } = await deferredPrompt.userChoice;
 
-        deferredPrompt = null;
-    }
+    console.log("Install result:", outcome);
+
+    deferredPrompt = null;
 });
 </script>
 
+<script>
+
+window.addEventListener('offline', () => {
+    window.SyncState.forceOffline = true;
+    showStatus("Anda sedang offline", "bg-rose-500/50");
+});
+
+window.addEventListener('online', () => {
+    window.SyncState.forceOffline = false;
+    showStatus("Koneksi kembali online", "bg-emerald-500/50");
+});
+
+/* ===================================
+   GLOBAL NOTIFICATION
+=================================== */
+function tampilkanNotif(pesan, tipe = "success") {
+
+    let notif = document.getElementById("globalNotification");
+
+    if (!notif) {
+        notif = document.createElement("div");
+        notif.id = "globalNotification";
+        notif.style.position = "fixed";
+        notif.style.top = "20px";
+        notif.style.right = "20px";
+        notif.style.padding = "12px 18px";
+        notif.style.borderRadius = "8px";
+        notif.style.fontWeight = "500";
+        notif.style.zIndex = "9999";
+        document.body.appendChild(notif);
+    }
+
+    notif.style.background =
+        tipe === "success" ? "#dcfce7" : "#dbeafe";
+
+    notif.style.color =
+        tipe === "success" ? "#166534" : "#1e3a8a";
+
+    notif.innerText = pesan;
+    notif.style.display = "block";
+
+    setTimeout(() => {
+        notif.style.display = "none";
+    }, 4000);
+}
+
+</script>
+
+<script src="/js/sync.js"></script>
+
 </body>
+
 </html>

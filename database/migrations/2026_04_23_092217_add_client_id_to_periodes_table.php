@@ -11,11 +11,8 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::create('kategoris', function (Blueprint $table) {
-            $table->id();
-            $table->string('nama_kategori');
-            $table->enum('tipe', ['pemasukan', 'pengeluaran']);
-            $table->timestamps();
+        Schema::table('periodes', function (Blueprint $table) {
+            $table->string('client_id')->nullable()->unique();
         });
     }
 
@@ -24,6 +21,8 @@ return new class extends Migration
      */
     public function down(): void
     {
-        Schema::dropIfExists('kategoris');
+        Schema::table('periodes', function (Blueprint $table) {
+            $table->string('client_id')->nullable()->unique();
+        });
     }
 };

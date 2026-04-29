@@ -1,8 +1,6 @@
 <x-app-layout>
-    <x-slot name="header">
-        <h2 class="font-semibold text-xl text-gray-800 leading-tight">
-            Data Transaksi
-        </h2>
+     <x-slot name="header">
+        Transaksi
     </x-slot>
 
     <div class="py-6 max-w-7xl mx-auto sm:px-6 lg:px-8 space-y-6">
@@ -31,29 +29,46 @@
 
         <!-- Riwayat Transaksi -->
         <div class="bg-white shadow p-4 rounded-lg">
-            <h3 class="font-semibold mb-4">Riwayat Transaksi</h3>
+            <h3 class="font-semibold mb-4 text-left">Riwayat Transaksi</h3>
 
-            <div class="overflow-y-auto" style="max-height: 260px;"> <!-- tinggi kotak cukup untuk 5 transaksi -->
-                <table class="w-full border">
+            <div class="overflow-y-auto" style="max-height: 260px;">
+                <table class="w-full border border-gray-300 text-center">
+
+                    <!-- HEADER -->
                     <thead>
                         <tr class="bg-gray-200">
-                            <th class="p-2">Tanggal</th>
-                            <th class="p-2">Jenis</th>
-                            <th class="p-2">Jumlah</th>
-                            <th class="p-2">Keterangan</th>
+                            <th class="p-2 border border-gray-300">Tanggal</th>
+                            <th class="p-2 border border-gray-300">Jenis</th>
+                            <th class="p-2 border border-gray-300">Jumlah</th>
+                            <th class="p-2 border border-gray-300">Keterangan</th>
                         </tr>
                     </thead>
+
+                    <!-- BODY -->
                     <tbody>
                         @forelse($transaksis as $transaksi)
-                        <tr class="border-t">
-                            <td class="p-2">{{ $transaksi->tanggal }}</td>
-                            <td class="p-2">{{ $transaksi->jenis }}</td>
-                            <td class="p-2">Rp {{ number_format($transaksi->jumlah) }}</td>
-                            <td class="p-2">{{ $transaksi->keterangan }}</td>
+                        <tr class="hover:bg-gray-100">
+                            <td class="p-2 border border-gray-300">
+                                {{ \Carbon\Carbon::parse($transaksi->tanggal)->format('d M Y') }}
+                            </td>
+
+                            <td class="p-2 border border-gray-300 capitalize font-semibold">
+                                <span class="{{ $transaksi->jenis == 'pemasukan' ? 'text-green-600' : 'text-red-600' }}">
+                                    {{ $transaksi->jenis }}
+                                </span>
+                            </td>
+
+                            <td class="p-2 border border-gray-300">
+                                Rp {{ number_format($transaksi->jumlah, 0, ',', '.') }}
+                            </td>
+
+                            <td class="p-2 border border-gray-300">
+                                {{ $transaksi->keterangan }}
+                            </td>
                         </tr>
                         @empty
                         <tr>
-                            <td colspan="4" class="text-center p-4">
+                            <td colspan="4" class="text-center p-4 text-gray-500">
                                 Belum ada data transaksi
                             </td>
                         </tr>
@@ -122,5 +137,14 @@
                 scales: { x: { beginAtZero: true } }
             }
         });
+
+
+        const offlineData = JSON.parse(localStorage.getItem("offlineQueue")) || [];
+
+        offlineData
+            .filter(i => i.type === "transaksi")
+            .forEach(item => {
+                console.log("Tampilkan di UI:", item);
+            });
     </script>
 </x-app-layout>

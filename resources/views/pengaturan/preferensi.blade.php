@@ -1,35 +1,79 @@
 <x-app-layout>
+
+    <x-slot name="header">
+       Preferensi Tampilan
+     </x-slot>
+
 <div class="p-6 max-w-3xl mx-auto">
-    <h2 class="text-2xl font-bold mb-4 text-gray-900 dark:text-gray-100">Preferensi Tampilan</h2>
-    <p class="text-gray-700 dark:text-gray-300 mb-6">Pilih mode tampilan aplikasi sesuai preferensi Anda.</p>
 
-    <!-- Notifikasi sukses -->
-    @if(session('success'))
-        <div class="mb-4 p-3 bg-green-100 text-green-800 rounded">
-            {{ session('success') }}
-        </div>
-    @endif
+<div id="notif" class="hidden mb-4 p-3 rounded text-center"></div>
 
-    <form action="{{ route('pengaturan.preferensi.update') }}" method="POST" class="space-y-4">
-        @csrf
+<h2 class="text-xl font-bold mb-4">Preferensi Tampilan</h2>
 
-        <!-- Mode Tampilan -->
-        <div>
-            <label class="block text-gray-700 dark:text-gray-300 mb-2">Mode Tampilan</label>
-            <select name="theme" class="w-full p-2 border border-gray-300 rounded dark:bg-gray-700 dark:text-gray-100">
-                <option value="light" {{ old('theme', $user->theme) == 'light' ? 'selected' : '' }}>Terang</option>
-                <option value="dark" {{ old('theme', $user->theme) == 'dark' ? 'selected' : '' }}>Gelap</option>
-                <option value="system" {{ old('theme', $user->theme) == 'system' ? 'selected' : '' }}>Sistem</option>
-            </select>
-            @error('theme')
-                <p class="text-red-600 mt-1">{{ $message }}</p>
-            @enderror
-        </div>
+<form id="formPref" action="{{ route('pengaturan.preferensi.update') }}" method="POST">
+@csrf
 
-        <button type="submit"
-            class="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700 transition">
-            Simpan Preferensi
-        </button>
-    </form>
+<select name="theme" class="w-full p-2 border rounded mb-3">
+    <option value="light">Terang</option>
+    <option value="dark">Gelap</option>
+</select>
+
+<button class="bg-blue-600 text-white px-4 py-2 rounded">
+    Simpan
+</button>
+
+</form>
+
 </div>
+
+<script>
+
+function isOffline() {
+    return window.SyncState?.forceOffline === true;
+}
+
+function notif(msg) {
+    alert(msg);
+}
+
+
+// ================= SYNC =================
+document.getElementById("formPref")?.addEventListener("submit", async function(e){
+    e.preventDefault();
+
+    const data = {
+        theme: this.theme.value
+    };
+
+    if (isOffline()) {
+
+        addToQueue({
+            type: "theme",
+            url: "{{ route('pengaturan.preferensi.update') }}",
+            method: "POST",
+            data: data
+        });
+
+        notif("📌 Disimpan offline");
+        return;
+    }
+
+    try {
+        await fetch(this.action, {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+                "X-CSRF-TOKEN": "{{ csrf_token() }}"
+            },
+            body: JSON.stringify(data)
+        });
+
+        notif("✅ Preferensi tersimpan");
+
+    } catch {
+        notif("❌ Gagal");
+    }
+});
+</script>
+
 </x-app-layout>

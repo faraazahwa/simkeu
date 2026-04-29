@@ -15,23 +15,37 @@
         <!-- Card Login -->
         <div class="bg-white shadow-2xl rounded-2xl px-20 py-14">
 
-            <h2 class="text-center text-2xl font-semibold mb-10 text-gray-700">
+            <h2 class="text-center text-2xl font-semibold mb-6 text-gray-700">
                 LOGIN
             </h2>
+
+            <!-- Error Message -->
+           @if ($errors->any())
+                <div class="mb-6 p-4 rounded-lg bg-red-100 text-red-700 border border-red-300 text-center font-medium">
+                    Email atau password yang Anda masukkan salah.
+                </div>
+            @endif
+
+            @if (session('status'))
+                <div class="mb-6 p-4 rounded-lg bg-green-100 text-green-700 border border-green-300">
+                    {{ session('status') }}
+                </div>
+            @endif
 
             <form method="POST" action="{{ route('login') }}">
                 @csrf
 
-                <!-- Username / Email -->
+                <!-- Email -->
                 <div class="mb-8">
                     <label class="block text-lg font-medium text-gray-700">
-                        Username
+                        Email
                     </label>
-                    <input type="text" name="email" required
+                    <input type="email" name="email" required
+                        value="{{ old('email') }}"
                         class="mt-3 w-full h-14 rounded-lg border border-gray-300
-                               bg-gray-50 text-gray-900 px-5 text-lg
-                               focus:ring-2 focus:ring-indigo-500
-                               focus:border-indigo-500">
+                            bg-gray-50 text-gray-900 px-5 text-lg
+                            focus:ring-2 focus:ring-indigo-500
+                            focus:border-indigo-500">
                 </div>
 
                 <!-- Password -->
@@ -46,12 +60,10 @@
                             focus:ring-2 focus:ring-indigo-500
                             focus:border-indigo-500">
 
-                    <!-- Icon Button -->
                     <button type="button"
                         onclick="togglePassword()"
                         class="absolute right-4 top-[52px] text-gray-500 hover:text-gray-700">
 
-                        <!-- Eye Icon -->
                         <svg id="eyeOpen" xmlns="http://www.w3.org/2000/svg"
                             class="h-6 w-6" fill="none"
                             viewBox="0 0 24 24" stroke="currentColor">
@@ -66,22 +78,6 @@
                                 -4.477 0-8.268-2.943-9.542-7z" />
                         </svg>
 
-                        <!-- Eye Off Icon -->
-                        <svg id="eyeClose" xmlns="http://www.w3.org/2000/svg"
-                            class="h-6 w-6 hidden" fill="none"
-                            viewBox="0 0 24 24" stroke="currentColor">
-                            <path stroke-linecap="round" stroke-linejoin="round"
-                                stroke-width="2"
-                                d="M13.875 18.825A10.05 10.05 0 0112 19
-                                c-4.477 0-8.268-2.943-9.542-7
-                                a9.956 9.956 0 012.042-3.368M6.223 6.223
-                                A9.956 9.956 0 0112 5
-                                c4.477 0 8.268 2.943 9.542 7
-                                a9.956 9.956 0 01-4.293 5.021M15 12
-                                a3 3 0 00-3-3m0 0a3 3 0 013 3m-3-3
-                                l-6 6m6-6l6 6" />
-                        </svg>
-
                     </button>
                 </div>
 
@@ -89,18 +85,15 @@
                 <div class="flex justify-end">
                     <button type="submit"
                         class="px-10 py-3 rounded-lg
-                               border border-indigo-600
-                               text-indigo-600 font-semibold text-lg
-                               hover:bg-indigo-600 hover:text-white
-                               transition duration-200">
+                            border border-indigo-600
+                            text-indigo-600 font-semibold text-lg
+                            hover:bg-indigo-600 hover:text-white
+                            transition duration-200">
                         Login
                     </button>
                 </div>
-
             </form>
-
         </div>
-
     </div>
 
     <!-- Script Toggle Password -->

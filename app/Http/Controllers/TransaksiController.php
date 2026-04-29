@@ -2,80 +2,59 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Transaksi;
 use Illuminate\Http\Request;
+use App\Models\Transaksi;
+use App\Models\Populasi;
+use App\Models\Periode;
 
 class TransaksiController extends Controller
 {
-    /**
-     * Display a listing of the resource.
-     */
+    // =============================
+    // LIST
+    // =============================
     public function index()
     {
-        $transaksis = Transaksi::latest()->get(); // ambil semua transaksi
+        $transaksis = Transaksi::orderBy('tanggal', 'desc')->get();
+        
         return view('transaksi.index', compact('transaksis'));
     }
 
-    /**
-     * Show the form for creating a new resource.
-     */
     public function create()
     {
-        return view('transaksi.create');
+        $periode = \App\Models\Periode::where('status', 'aktif')->first();
+
+        return view('transaksi.create', compact('periode'));
     }
 
-    /**
-     * Store a newly created resource in storage.
-     */
     public function store(Request $request)
-    {
-         $validated = $request->validate([
-        'tanggal' => 'required|date',
-        'jenis' => 'required|in:pemasukan,pengeluaran',
-        'jumlah' => 'required|numeric|min:0',
-        'keterangan' => 'required|string'
+{
+    $request->validate([
+        'tanggal' => 'required',
+        'jenis' => 'required',
+        'jumlah' => 'required',
+        'keterangan' => 'required',
+        'periode_id' => 'required'
     ]);
 
-    Transaksi::create([
-        'tanggal' => $validated['tanggal'],
-        'jenis' => strtolower($validated['jenis']), // pastikan huruf kecil
-        'jumlah' => $validated['jumlah'],
-        'keterangan' => $validated['keterangan'],
+    // 🔥 CEK DUPLIKAT (SOLUSI SIMPLE)
+    $cek = Transaksi::where([
+        'tanggal' => $request->tanggal,
+        'jenis' => $request->jenis,
+        'jumlah' => $request->jumlah,
+        'keterangan' => $request->keterangan,
+        'periode_id' => $request->periode_id
+    ])->first();
+
+    if ($cek) {
+        return response()->json([
+            'message' => 'duplicate ignored'
+        ]);
+    }
+
+    Transaksi::create($request->all());
+
+    return response()->json([
+        'message' => 'success'
     ]);
-
-    return redirect()->route('transaksi.index')
-        ->with('success', 'Transaksi berhasil ditambahkan');
-    }
-
-    /**
-     * Display the specified resource.
-     */
-    public function show(Transaksi $transaksi)
-    {
-        //
-    }
-
-    /**
-     * Show the form for editing the specified resource.
-     */
-    public function edit(Transaksi $transaksi)
-    {
-        //
-    }
-
-    /**
-     * Update the specified resource in storage.
-     */
-    public function update(Request $request, Transaksi $transaksi)
-    {
-        //
-    }
-
-    /**
-     * Remove the specified resource from storage.
-     */
-    public function destroy(Transaksi $transaksi)
-    {
-        //
-    }
+}
 }

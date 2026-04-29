@@ -3,22 +3,25 @@
 namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use App\Models\Populasi;
 use App\Models\Transaksi;
+use App\Models\Periode;
 
 class PopulasiController extends Controller
 {
     // =============================
-    // TAMPIL HALAMAN POPULASI
+    // TAMPIL DATA
     // =============================
     public function index()
     {
-        $data = Populasi::orderBy('created_at', 'asc')->get();
+        $data = Populasi::with('periode')->orderBy('created_at', 'asc')->get();
 
-        $labels = $data->pluck('periode');
-        $ayamMasuk = $data->pluck('ayam_masuk');
-        $ayamMati = $data->pluck('ayam_mati');
-        $ayamTerjual = $data->pluck('ayam_terjual');
+        // untuk chart (biar ga error)
+        $labels = $data->map(fn($item) => $item->periode->periode ?? '-')->toArray();
+        $ayamMasuk = $data->pluck('ayam_masuk')->toArray();
+        $ayamMati = $data->pluck('ayam_mati')->toArray();
+        $ayamTerjual = $data->pluck('ayam_terjual')->toArray();
 
         return view('populasi.index', compact(
             'data',
@@ -30,37 +33,82 @@ class PopulasiController extends Controller
     }
 
     // =============================
-    // SIMPAN PERIODE BARU
+    // TAMBAH PERIODE
     // =============================
     public function store(Request $request)
     {
         $request->validate([
-            'periode' => 'required',
+            'periode' => 'required|string',
             'tanggal_mulai' => 'required|date',
-            'ayam_masuk' => 'required|integer|min:1',
+            'ayam_masuk' => 'required|numeric',
         ]);
 
-        Populasi::create([
-            'periode' => $request->periode,
-            'tanggal_mulai' => $request->tanggal_mulai,
-            'ayam_masuk' => $request->ayam_masuk,
-            'ayam_mati' => 0,
-            'ayam_terjual' => 0,
-            'status' => 'berjalan'
-        ]);
+        $periodeAktif = Periode::where('status', 'aktif')->first();
 
-        return redirect()->back()->with('success', 'Periode berhasil ditambahkan.');
+        if ($periodeAktif) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Masih ada periode aktif, selesaikan dulu!'
+            ], 400);
+        }
+
+        DB::beginTransaction();
+
+        try {
+
+            //update atau create periode (ANTI DUPLIKAT)
+            $periode = Periode::create([
+                'client_id' => uniqid(),
+                'periode' => $request->periode,
+                'tanggal_mulai' => $request->tanggal_mulai,
+                'status' => 'aktif'
+            ]);
+            
+            // nonaktifkan periode lama
+            Periode::where('id', '!=', $periode->id)
+                ->where('status', 'aktif')
+                ->update([
+                    'status' => 'selesai',
+                    'tanggal_selesai' => now()
+                ]);
+
+            // update atau create populasi (INI INTI FIX KAMU)
+            Populasi::updateOrCreate(
+                ['periode_id' => $periode->id],
+                [
+                    'tanggal_mulai' => $request->tanggal_mulai,
+                    'ayam_masuk' => $request->ayam_masuk,
+                    'ayam_mati' => $request->ayam_mati ?? 0,
+                    'status' => 'aktif'
+                ]
+            );
+
+            DB::commit();
+
+            return response()->json([
+                'success' => true,
+                'message' => 'Periode berhasil ditambahkan'
+            ]);
+
+        } catch (\Exception $e) {
+
+            DB::rollBack();
+
+            return response()->json([
+                'success' => false,
+                'message' => $e->getMessage()
+            ], 500);
+        }
     }
-
-    // =============================
+    // =================
     // UPDATE AYAM MATI
-    // =============================
-        public function updateMati(Request $request, $id)
+    // =================
+    public function updateMati(Request $request, $id)
     {
         $populasi = Populasi::findOrFail($id);
 
-        if ($populasi->status != 'berjalan') {
-            return redirect()->back()->with('error', 'Periode sudah selesai.');
+        if ($populasi->status != 'aktif') {
+            return back()->with('error', 'Periode sudah selesai.');
         }
 
         $request->validate([
@@ -68,48 +116,72 @@ class PopulasiController extends Controller
         ]);
 
         if ($request->ayam_mati > $populasi->ayam_masuk) {
-            return redirect()->back()->with('error', 'Ayam mati tidak boleh lebih dari ayam masuk.');
+            return back()->with('error', 'Ayam mati tidak boleh lebih dari ayam masuk.');
         }
 
-        $populasi->ayam_mati = $request->ayam_mati;
-        $populasi->save();
+        $populasi->update([
+            'ayam_mati' => $request->ayam_mati
+        ]);
 
-        return redirect()->route('populasi.index')
-            ->with('success', 'Data ayam mati berhasil diperbarui.');
+        return response()->json([
+            'success' => true,
+            'message' => 'Data ayam mati berhasil diperbarui.'
+        ]);
     }
 
     // =============================
-    // SELESAIKAN PERIODE (PANEN)
+    // SELESAIKAN PERIODE
     // =============================
     public function selesaikan(Request $request, $id)
     {
         $populasi = Populasi::findOrFail($id);
+
+        if ($populasi->status != 'aktif') {
+            return back()->with('error', 'Periode sudah selesai.');
+        }
 
         $request->validate([
             'tanggal_panen' => 'required|date',
             'total_pembayaran' => 'required|numeric|min:0',
         ]);
 
-        // Hitung otomatis ayam terjual
-        $ayamTerjual = $populasi->ayam_masuk - $populasi->ayam_mati;
+        DB::transaction(function () use ($request, $populasi) {
 
-        // Update data populasi
-        $populasi->update([
-            'tanggal_panen' => $request->tanggal_panen,
-            'total_pembayaran' => $request->total_pembayaran,
-            'ayam_terjual' => $ayamTerjual,
-            'status' => 'selesai'
-        ]);
+            $ayamTerjual = $populasi->ayam_masuk - $populasi->ayam_mati;
 
-        // Otomatis buat transaksi pemasukan
-        Transaksi::create([
-            'jenis' => 'pemasukan',
-            'jumlah' => $request->total_pembayaran,
-            'tanggal' => $request->tanggal_panen,
-            'keterangan' => 'Pembayaran hasil panen ' . $populasi->periode
-        ]);
+            $populasi->update([
+                'tanggal_panen' => $request->tanggal_panen,
+                'total_pembayaran' => $request->total_pembayaran,
+                'ayam_terjual' => $ayamTerjual,
+                'status' => 'selesai'
+            ]);
+
+            $periode = Periode::find($populasi->periode_id);
+
+            if ($periode) {
+                $periode->update([
+                    'tanggal_selesai' => $request->tanggal_panen,
+                    'status' => 'selesai'
+                ]);
+            }
+
+            Transaksi::create([
+                'periode_id' => $periode?->id,
+                'tanggal' => $request->tanggal_panen,
+                'jenis' => 'pemasukan',
+                'jumlah' => $request->total_pembayaran,
+                'keterangan' => 'Panen ' . ($periode?->periode ?? '')
+            ]);
+        });
+
+        if ($request->expectsJson()) {
+            return response()->json([
+                'success' => true,
+                'message' => 'Periode selesai & pemasukan tercatat.'
+            ]);
+        }
 
         return redirect()->route('populasi.index')
-        ->with('success', 'Periode berhasil diselesaikan & pemasukan tercatat otomatis.');
+            ->with('success', 'Periode selesai & pemasukan tercatat.');
     }
 }

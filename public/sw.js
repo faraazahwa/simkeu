@@ -1,71 +1,97 @@
-const CACHE_NAME = "sim-keuangan-v2";
+const CACHE_NAME = "sim-keuangan-v3";
 
-// ================= INSTALL =================
 self.addEventListener("install", (event) => {
-  console.log("SW Installing...");
-  self.skipWaiting();
+    self.skipWaiting();
+
+    event.waitUntil(
+        caches.open(CACHE_NAME).then(async (cache) => {
+
+            const urlsToCache = [
+                "/",
+                "/populasi",
+                "/offline"
+            ];
+
+            for (const url of urlsToCache) {
+                try {
+                    await cache.add(url);
+                } catch (e) {
+                    console.warn("Gagal cache:", url);
+                }
+            }
+        })
+    );
 });
 
 // ================= ACTIVATE =================
 self.addEventListener("activate", (event) => {
-  console.log("SW Activating...");
-
-  event.waitUntil(
-    caches.keys().then((keys) => {
-      return Promise.all(
-        keys.map((key) => {
-          if (key !== CACHE_NAME) {
-            return caches.delete(key);
-          }
-        })
-      );
-    })
-  );
-
-  return self.clients.claim();
+    event.waitUntil(
+        caches.keys().then((keys) =>
+            Promise.all(
+                keys.map((key) => {
+                    if (key !== CACHE_NAME) {
+                        return caches.delete(key);
+                    }
+                })
+            )
+        ).then(() => self.clients.claim())
+    );
 });
 
 // ================= FETCH =================
 self.addEventListener("fetch", (event) => {
+    const request = event.request;
 
-  if (event.request.method !== "GET") return;
+    // =========================
+    // HANDLE POST (QUEUE)
+    // =========================
+    // if (request.method === "POST") {
+    //     event.respondWith(
+    //         fetch(request.clone())
+    //             .catch(() => {
+    //                 return new Response(JSON.stringify({
+    //                     error: "offline"
+    //                 }), {
+    //                     headers: { "Content-Type": "application/json" }
+    //                 });
+    //             })
+    //     );
+    //     return;
+    // }
 
-  // Hanya tangani request dari domain sendiri
-  if (!event.request.url.startsWith(self.location.origin)) return;
+    if (request.method === "POST") {
+    return; // biarin langsung ke browser
+}
 
-  event.respondWith(
+    // =========================
+    // HANDLE GET (CACHE DINAMIS)
+    // =========================
+    event.respondWith(
+        fetch(request)
+            .then((response) => {
 
-    fetch(event.request)
-      .then((response) => {
+                // 🔥 clone response
+                const responseClone = response.clone();
 
-        // Jangan cache response error / redirect
-        if (!response || response.status !== 200 || response.type !== "basic") {
-          return response;
-        }
+                // 🔥 simpan ke cache
+                caches.open(CACHE_NAME).then((cache) => {
+                    cache.put(request, responseClone);
+                });
 
-        const responseClone = response.clone();
+                return response;
+            })
+            .catch(async () => {
+                const cache = await caches.open(CACHE_NAME);
 
-        caches.open(CACHE_NAME).then((cache) => {
-          cache.put(event.request, responseClone);
-        });
+                // 🔥 ambil halaman yang pernah dibuka
+                const cachedResponse = await cache.match(request);
 
-        return response;
+                if (cachedResponse) {
+                    return cachedResponse;
+                }
 
-      })
-      .catch(() => {
-
-        return caches.match(event.request)
-          .then((cachedResponse) => {
-
-            if (cachedResponse) {
-              return cachedResponse;
-            }
-
-            // fallback offline page
-            return caches.match("/offline");
-
-          });
-
-      })
-  );
+                // 🔥 fallback kalau belum pernah buka
+                return cache.match("/offline");
+            })
+    );
 });

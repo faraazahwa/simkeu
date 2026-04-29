@@ -1,131 +1,241 @@
 <x-app-layout>
+
     <x-slot name="header">
-        <h2 class="font-semibold text-xl text-gray-800 leading-tight">
-            Tambah Pengeluaran
-        </h2>
-    </x-slot>
+       Tambah Pengeluaran
+     </x-slot>
 
-    <div class="py-6 max-w-4xl mx-auto sm:px-6 lg:px-8">
-        <div class="bg-white shadow-sm sm:rounded-lg p-6">
+<div class="py-6 max-w-4xl mx-auto sm:px-6 lg:px-8">
 
-            <form id="formTransaksi" action="{{ route('transaksi.store') }}" method="POST">
-                @csrf
-
-                <!-- Tanggal -->
-                <div class="mb-4">
-                    <label class="block mb-1">Tanggal</label>
-                    <input type="date" name="tanggal" 
-                        class="w-full border rounded p-2" required>
-                </div>
-
-                <!-- Jenis (hidden, selalu pengeluaran) -->
-                <input type="hidden" name="jenis" value="pengeluaran">
-
-                <!-- Jumlah -->
-                <div class="mb-4">
-                    <label class="block mb-1">Jumlah</label>
-                    <input type="number" name="jumlah" 
-                        class="w-full border rounded p-2" required>
-                </div>
-
-                <!-- Keterangan -->
-                <div class="mb-4">
-                    <label class="block mb-1">Keterangan</label>
-                    <select name="keterangan" id="keterangan" 
-                        class="w-full border rounded p-2" required>
-                        <option value="">-- Pilih Keterangan --</option>
-                        <option value="Listrik">Listrik</option>
-                        <option value="Air">Air</option>
-                        <option value="Sekam">Sekam</option>
-                        <option value="Tenaga Kerja">Tenaga Kerja</option>
-                        <option value="Pemeliharaan">Pemeliharaan</option>
-                        <option value="Operasional">Operasional</option>
-                        <option value="Pakan">Pakan</option>
-                        <option value="Lain-lain">Lain-lain</option>
-                    </select>
-                </div>
-
-                <button type="submit"
-                    class="bg-red-600 text-white px-4 py-2 rounded">
-                    Simpan Pengeluaran
-                </button>
-
-            </form>
-
-        </div>
+    <!-- NOTIFIKASI -->
+    <div id="globalNotification"
+         class="hidden mb-4 p-4 rounded-lg text-center font-medium transition">
     </div>
 
-    <script>
-        document.getElementById('formTransaksi').addEventListener('submit', function(e) {
+    <div class="bg-white shadow-sm sm:rounded-lg p-6">
 
-            if (!navigator.onLine) {
-                e.preventDefault(); // cegah form kirim ke server
+        {{-- =============================
+             CEK PERIODE AKTIF
+        ============================== --}}
 
-                const formData = new FormData(this);
+        @if ($periode)
+            <div class="bg-green-100 text-green-700 p-3 rounded mb-4">
+                Periode Aktif : <b>{{ $periode->periode }}</b>
+            </div>
+        @else
+            <div class="bg-yellow-100 text-yellow-700 p-3 rounded mb-4">
+                ⚠️ Tidak ada periode aktif. Pengeluaran tidak dapat disimpan.
+            </div>
+        @endif
 
-                const data = {
-                    tanggal: formData.get('tanggal'),
-                    jenis: formData.get('jenis'),
-                    jumlah: formData.get('jumlah'),
-                    keterangan: formData.get('keterangan'),
-                    waktu_simpan: new Date().toISOString()
-                };
 
-                // Ambil data lama dari localStorage
-                let pending = JSON.parse(localStorage.getItem('pendingTransaksi')) || [];
+        {{-- =============================
+             FORM PENGELUARAN
+        ============================== --}}
 
-                // Tambahkan data baru
-                pending.push(data);
+        <form id="formTransaksi"
+            action="{{ route('transaksi.store') }}"
+            method="POST"
+            onsubmit="return false;">
 
-                // Simpan kembali
-                localStorage.setItem('pendingTransaksi', JSON.stringify(pending));
+            @csrf
 
-                alert("📌 Anda sedang offline.\nData disimpan sementara dan akan dikirim saat online.");
+            <!-- TANGGAL -->
+            <div class="mb-4">
+                <label class="block mb-1">Tanggal</label>
+                <input
+                    type="date"
+                    name="tanggal"
+                    class="w-full border rounded p-2"
+                    required>
+            </div>
 
-                this.reset();
-            }
+            <input type="hidden" name="jenis" value="pengeluaran">
+            <input type="hidden" name="periode_id" value="{{ $periode->id ?? '' }}">
+
+
+            <!-- JUMLAH -->
+            <div class="mb-4">
+                <label class="block mb-1">Jumlah</label>
+                <input
+                    type="number"
+                    name="jumlah"
+                    class="w-full border rounded p-2"
+                    required>
+            </div>
+
+
+            <!-- KETERANGAN -->
+            <div class="mb-4">
+                <label class="block mb-1">Keterangan</label>
+
+                <select
+                    name="keterangan"
+                    class="w-full border rounded p-2"
+                    required>
+
+                    <option value="">-- Pilih Keterangan --</option>
+
+                    <option value="Listrik">Listrik</option>
+                    <option value="Air">Air</option>
+                    <option value="Sekam">Sekam</option>
+                    <option value="Tenaga Kerja">Tenaga Kerja</option>
+                    <option value="Pemeliharaan">Pemeliharaan</option>
+                    <option value="Operasional">Operasional</option>
+                    <option value="Pakan">Pakan</option>
+                    <option value="Lain-lain">Lain-lain</option>
+
+                </select>
+            </div>
+
+
+            <!-- BUTTON -->
+            <div class="mt-4">
+
+                @if ($periode)
+
+                    <button
+                        type="button" id="btnSimpan"
+                        class="bg-red-600 text-white px-4 py-2 rounded hover:bg-red-700 transition">
+
+                        Simpan Pengeluaran
+
+                    </button>
+
+                @else
+
+                    <button
+                        type="button"
+                        disabled
+                        class="bg-gray-400 text-white px-4 py-2 rounded cursor-not-allowed">
+
+                        Tidak ada periode aktif
+
+                    </button>
+
+                @endif
+
+            </div>
+
+        </form>
+
+    </div>
+</div>
+
+
+{{-- =========================================
+                SCRIPT
+========================================= --}}
+
+<script>
+
+const adaPeriode = {{ $periode ? 'true' : 'false' }};
+const periodeId = {{ $periode->id ?? 'null' }};
+
+/* =========================
+   STORAGE
+========================= */
+function getStorage(key) {
+    return JSON.parse(localStorage.getItem(key)) || [];
+}
+
+function setStorage(key, data) {
+    localStorage.setItem(key, JSON.stringify(data));
+}
+
+/* =========================
+   NOTIF
+========================= */
+function tampilkanNotif(pesan, tipe = "success") {
+
+    const notif = document.getElementById("globalNotification");
+
+    notif.classList.remove("hidden");
+
+    notif.className = "mb-4 p-4 rounded-lg text-center font-medium border";
+
+    if (tipe === "success") {
+        notif.classList.add("bg-green-100", "text-green-700", "border-green-300");
+    } else {
+        notif.classList.add("bg-blue-100", "text-blue-700", "border-blue-300");
+    }
+
+    notif.innerText = pesan;
+
+    setTimeout(() => {
+        notif.classList.add("hidden");
+    }, 3000);
+}
+
+/* =========================
+   MAIN LOGIC
+========================= */
+document.addEventListener("DOMContentLoaded", () => {
+
+    const btn = document.getElementById("btnSimpan");
+    const form = document.getElementById("formTransaksi");
+
+    if (!btn || !form) return;
+
+   btn.addEventListener("click", async () => {
+
+    if (!adaPeriode) {
+        tampilkanNotif("Tidak ada periode aktif", "info");
+        return;
+    }
+
+    const formData = new FormData(form);
+
+    // =========================
+    // 🔥 OFFLINE MODE
+    // =========================
+    console.log("DEBUG OFFLINE:", {
+    forceOffline: window.SyncState?.forceOffline,
+    navigatorOnline: navigator.onLine,
+    result: isOffline()
+    });
+
+    if (isOffline()) {
+
+        const data = Object.fromEntries(formData);
+        data._id = Date.now();
+
+        addToQueue({
+            id: Date.now(),
+            type: "transaksi",
+            url: "/transaksi",
+            method: "POST",
+            data: data
         });
+
+        tampilkanNotif("📌 Disimpan offline (menunggu koneksi)");
+        form.reset();
+        return;
+    }
+
+    // =========================
+    // 🌐 ONLINE MODE
+    // =========================
+    try {
+        const res = await fetch("/transaksi", {
+            method: "POST",
+            headers: {
+                "X-CSRF-TOKEN": document.querySelector('meta[name="csrf-token"]').content
+            },
+            body: formData
+        });
+
+        if (!res.ok) throw new Error();
+
+        tampilkanNotif("✅ Berhasil disimpan");
+        form.reset();
+
+    } catch {
+        tampilkanNotif("❌ Gagal simpan");
+    }
+});
+
+});
+
 </script>
-
-    <script>
-        async function kirimPendingTransaksi() {
-
-            let pending = JSON.parse(localStorage.getItem('pendingTransaksi')) || [];
-
-            if (pending.length === 0) return;
-
-            for (let i = 0; i < pending.length; i++) {
-
-                try {
-                    await fetch("{{ route('transaksi.store') }}", {
-                        method: "POST",
-                        headers: {
-                            "Content-Type": "application/json",
-                            "X-CSRF-TOKEN": "{{ csrf_token() }}"
-                        },
-                        body: JSON.stringify(pending[i])
-                    });
-
-                } catch (error) {
-                    console.log("Masih gagal kirim:", error);
-                    return;
-                }
-            }
-
-            localStorage.removeItem('pendingTransaksi');
-
-            alert("✅ Data offline berhasil dikirim ke server.");
-        }
-
-        // Jalankan saat koneksi kembali
-        window.addEventListener('online', () => {
-            kirimPendingTransaksi();
-        });
-
-        // Jalankan juga saat halaman dibuka (kalau sudah online)
-        if (navigator.onLine) {
-            kirimPendingTransaksi();
-        }
-        </script>
 
 </x-app-layout>

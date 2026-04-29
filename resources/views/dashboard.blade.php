@@ -1,182 +1,222 @@
 <x-app-layout>
-    <x-slot name="header">
-        <h2 class="font-semibold text-xl text-gray-800 leading-tight">
-            Dashboard Sistem Manajemen Keuangan
-        </h2>
+
+    <!-- HEADER -->
+     <x-slot name="header">
+        Dashboard
     </x-slot>
 
-    <div class="py-6">
-        <div class="max-w-7xl mx-auto sm:px-6 lg:px-8">
+    <div class="py-8">
+        <div class="max-w-7xl mx-auto px-6 lg:px-8 space-y-6">
 
-            <!-- Summary Cards -->
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-                <div style="background:#22c55e;color:white;padding:20px;border-radius:12px;">
-                    <h3>Pemasukan Bulan Ini</h3>
-                    <h2 style="font-size:24px;">
-                        Rp {{ number_format($pemasukanBulanIni ?? 0, 0, ',', '.') }}
-                    </h2>
-                </div>
-
-                <div style="background:#ef4444;color:white;padding:20px;border-radius:12px;">
-                    <h3>Pengeluaran Bulan Ini</h3>
-                    <h2 style="font-size:24px;">
-                        Rp {{ number_format($pengeluaranBulanIni ?? 0, 0, ',', '.') }}
-                    </h2>
-                </div>
-
-                <div style="background:#3b82f6;color:white;padding:20px;border-radius:12px;">
-                    <h3>Saldo Bulan Ini</h3>
-                    <h2 style="font-size:24px;">
-                        Rp {{ number_format($saldo ?? 0, 0, ',', '.') }}
-                    </h2>
-                </div>
-            </div>
-
-            <!-- Total Keseluruhan -->
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mt-6">
-                <div style="background:#16a34a;color:white;padding:20px;border-radius:12px;">
-                    <h3>Total Pemasukan Keseluruhan</h3>
-                    <h2 style="font-size:22px;">
-                        Rp {{ number_format($totalPemasukan ?? 0, 0, ',', '.') }}
-                    </h2>
-                </div>
-
-                <div style="background:#b91c1c;color:white;padding:20px;border-radius:12px;">
-                    <h3>Total Pengeluaran Keseluruhan</h3>
-                    <h2 style="font-size:22px;">
-                        Rp {{ number_format($totalPengeluaran ?? 0, 0, ',', '.') }}
-                    </h2>
-                </div>
-            </div>
-
-            <!-- Chart Section -->
-            <div style="margin-top:40px;">
-                <div style="background:white; padding:20px; border-radius:12px; box-shadow: 0 4px 6px rgba(0,0,0,0.1);">
-                    
-                    <h3 style="font-weight:bold; margin-bottom:20px;">
-                        Statistik Keuangan Tahun {{ $tahunIni }}
+            <!-- ============================= -->
+            <!-- INFORMASI PERIODE AKTIF -->
+            <!-- ============================= -->
+            <div class="relative bg-gradient-to-r from-green-200 to-green-400 shadow-xl rounded-xl p-6 transform transition hover:scale-105 duration-300 flex items-center justify-between">
+                
+                <div>
+                    <h3 class="text-lg font-bold text-green-800 mb-2">
+                        <i class="fas fa-calendar-alt mr-2"></i>Periode Aktif
                     </h3>
 
-                    @if(!$adaDataTahunIni)
-                        <div style="padding:40px; text-align:center; color:gray;">
-                            <h3>Belum ada data transaksi tahun {{ $tahunIni }}</h3>
-                            <p>Silakan tambahkan transaksi terlebih dahulu untuk melihat statistik.</p>
-                        </div>
+                    @if($periode)
+                        @if($periode->status == 'aktif')
+                            <p class="text-gray-700">
+                                Mulai: <b>{{ \Carbon\Carbon::parse($periode->tanggal_mulai)->format('d M Y') }}</b> - Sekarang
+                            </p>
+                            <span class="inline-block mt-2 px-3 py-1 text-sm font-semibold text-white bg-green-600 rounded-full">
+                                Aktif
+                            </span>
+                        @else
+                            <p class="text-gray-700">
+                                Mulai: <b>{{ \Carbon\Carbon::parse($periode->tanggal_mulai)->format('d M Y') }}</b> -
+                                Selesai: <b>{{ \Carbon\Carbon::parse($periode->tanggal_selesai)->format('d M Y') }}</b>
+                            </p>
+                            <span class="inline-block mt-2 px-3 py-1 text-sm font-semibold text-gray-700 bg-gray-300 rounded-full">
+                                Selesai
+                            </span>
+                        @endif
                     @else
-                        <canvas id="keuanganChart"></canvas>
+                        <p class="text-gray-700 font-semibold">Belum ada periode</p>
                     @endif
-
                 </div>
+
+                <div class="text-5xl text-green-800 opacity-30">
+                    <i class="fas fa-dove"></i>
+                </div>
+            </div>
+
+            <!-- ============================= -->
+            <!-- STATISTIK UTAMA -->
+            <!-- ============================= -->
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+
+                <!-- POPULASI AWAL -->
+                <div class="bg-white dark:bg-gray-800 shadow-lg rounded-xl p-6 transform transition hover:scale-105 duration-300">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-sm text-gray-500 dark:text-gray-400">Populasi Awal</p>
+                            <h2 class="text-2xl font-bold text-gray-800 dark:text-white">{{ $populasi_awal ?? 0 }}</h2>
+                        </div>
+                        <div class="text-blue-500 text-3xl">
+                            <i class="fas fa-dove"></i>
+                        </div>
+                    </div>
+                </div>
+
+               <!-- AYAM MATI -->
+                <div class="bg-white dark:bg-gray-800 shadow-lg rounded-xl p-6 transform transition hover:scale-105 duration-300">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-sm text-gray-500 dark:text-gray-400">Ayam Mati</p>
+                            <h2 class="text-2xl font-bold text-red-500">{{ $ayam_mati ?? 0 }}</h2>
+                        </div>
+
+                        <div class="text-red-500 text-3xl">
+                            <i class="fas fa-skull-crossbones"></i>
+                        </div>
+                    </div>
+
+                    @php
+                        $persentaseMati = ($populasi_awal ?? 0) > 0 
+                            ? (($ayam_mati ?? 0) / $populasi_awal) * 100 
+                            : 0;
+                    @endphp
+
+                    @if($persentaseMati > 5)
+                        <span class="inline-block mt-2 px-2 py-1 text-xs font-semibold text-white bg-red-600 rounded-full">
+                            ⚠ Perhatian
+                        </span>
+                    @endif
+                </div>
+
+                <!-- TOTAL PEMASUKAN -->
+                <div class="bg-white dark:bg-gray-800 shadow-lg rounded-xl p-6 transform transition hover:scale-105 duration-300">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-sm text-gray-500 dark:text-gray-400">Total Pemasukan</p>
+                            <h2 class="text-2xl font-bold text-green-500">Rp {{ number_format($pemasukan ?? 0, 0, ',', '.') }}</h2>
+                        </div>
+                        <div class="text-green-500 text-3xl">
+                            <i class="fas fa-money-bill-wave"></i>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- TOTAL PENGELUARAN -->
+                <div class="bg-white dark:bg-gray-800 shadow-lg rounded-xl p-6 transform transition hover:scale-105 duration-300">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-sm text-gray-500 dark:text-gray-400">Total Pengeluaran</p>
+                            <h2 class="text-2xl font-bold text-yellow-500">Rp {{ number_format($pengeluaran ?? 0, 0, ',', '.') }}</h2>
+                        </div>
+                        <div class="text-yellow-500 text-3xl">
+                            <i class="fas fa-credit-card"></i>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- ============================= -->
+            <!-- RINGKASAN KEUANGAN -->
+            <!-- ============================= -->
+            <div class="bg-gradient-to-r from-indigo-200 to-indigo-400 shadow-xl rounded-xl p-6 transform transition hover:scale-105 duration-300 relative">
+                <h3 class="text-lg font-semibold text-indigo-800 mb-3">Ringkasan Keuangan</h3>
+                <p class="text-gray-700 dark:text-gray-300">Total Keuntungan</p>
+                <h2 class="text-3xl font-bold text-blue-600 mt-2">
+                    Rp {{ number_format(($pemasukan ?? 0) - ($pengeluaran ?? 0), 0, ',', '.') }}
+                </h2>
+                @if(($pemasukan ?? 0) - ($pengeluaran ?? 0) < 0)
+                    <span class="absolute top-4 right-4 px-3 py-1 text-xs font-semibold text-white bg-red-600 rounded-full">
+                        ❌ Rugi!
+                    </span>
+                @else
+                    <span class="absolute top-4 right-4 px-3 py-1 text-xs font-semibold text-white bg-green-600 rounded-full">
+                        ✔ Profit
+                    </span>
+                @endif
+            </div>
+
+            <!-- ============================= -->
+            <!-- GRAFIK KEUANGAN -->
+            <!-- ============================= -->
+            <div class="bg-white dark:bg-gray-800 shadow-xl rounded-xl p-6 transform transition hover:scale-105 duration-300">
+                <div class="flex justify-between items-center mb-4">
+                    <h3 class="text-lg font-semibold text-gray-700 dark:text-gray-200">
+                        Grafik Keuangan
+                    </h3>
+                        <!-- FILTER TAHUN -->
+                        <form method="GET">
+                            <select name="tahun" onchange="this.form.submit()"
+                                class="border border-gray-300 bg-white text-gray-800 rounded-lg pl-3 pr-10 py-1 text-sm shadow-sm focus:ring-2 focus:ring-blue-400 focus:outline-none">
+                                
+                                @for($i = date('Y'); $i >= date('Y') - 5; $i--)
+                                    <option value="{{ $i }}" {{ $tahun == $i ? 'selected' : '' }}>
+                                        {{ $i }}
+                                    </option>
+                                @endfor
+
+                            </select>
+                        </form>
+                    </div>
+                <canvas id="grafikKeuangan"></canvas>
             </div>
 
         </div>
     </div>
 
+    <!-- CHART JS -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
     <script>
-    document.addEventListener('DOMContentLoaded', function () {
+        const ctx = document.getElementById('grafikKeuangan');
 
-        const canvas = document.getElementById('keuanganChart');
-
-        if (!canvas) return;
-
-        if (!window.Chart) {
-            console.error('Chart.js belum terload. Pastikan sudah import di app.js');
-            return;
-        }
-
-        const ctx = canvas.getContext('2d');
-
-        const labels = ['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
-
-        new window.Chart(ctx, {
+        new Chart(ctx, {
             type: 'line',
             data: {
-                labels: labels,
+                labels: ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'],
                 datasets: [
                     {
                         label: 'Pemasukan',
-                        data: [
-                            {{ $pemasukanPerBulan['Jan'] ?? 0 }},
-                            {{ $pemasukanPerBulan['Feb'] ?? 0 }},
-                            {{ $pemasukanPerBulan['Mar'] ?? 0 }},
-                            {{ $pemasukanPerBulan['Apr'] ?? 0 }},
-                            {{ $pemasukanPerBulan['Mei'] ?? 0 }},
-                            {{ $pemasukanPerBulan['Jun'] ?? 0 }},
-                            {{ $pemasukanPerBulan['Jul'] ?? 0 }},
-                            {{ $pemasukanPerBulan['Agu'] ?? 0 }},
-                            {{ $pemasukanPerBulan['Sep'] ?? 0 }},
-                            {{ $pemasukanPerBulan['Okt'] ?? 0 }},
-                            {{ $pemasukanPerBulan['Nov'] ?? 0 }},
-                            {{ $pemasukanPerBulan['Des'] ?? 0 }}
-                        ],
+                        data: @json($grafikPemasukan),
+                        borderWidth: 3,
                         borderColor: '#22c55e',
-                        backgroundColor: 'rgba(34,197,94,0.2)',
+                        backgroundColor: 'rgba(34, 197, 94, 0.2)',
+                        tension: 0.4,
                         fill: true,
-                        tension: 0,
-                        pointRadius: 5,
+                        pointRadius: 5
                     },
                     {
                         label: 'Pengeluaran',
-                        data: [
-                            {{ $pengeluaranPerBulan['Jan'] ?? 0 }},
-                            {{ $pengeluaranPerBulan['Feb'] ?? 0 }},
-                            {{ $pengeluaranPerBulan['Mar'] ?? 0 }},
-                            {{ $pengeluaranPerBulan['Apr'] ?? 0 }},
-                            {{ $pengeluaranPerBulan['Mei'] ?? 0 }},
-                            {{ $pengeluaranPerBulan['Jun'] ?? 0 }},
-                            {{ $pengeluaranPerBulan['Jul'] ?? 0 }},
-                            {{ $pengeluaranPerBulan['Agu'] ?? 0 }},
-                            {{ $pengeluaranPerBulan['Sep'] ?? 0 }},
-                            {{ $pengeluaranPerBulan['Okt'] ?? 0 }},
-                            {{ $pengeluaranPerBulan['Nov'] ?? 0 }},
-                            {{ $pengeluaranPerBulan['Des'] ?? 0 }}
-                        ],
+                        data: @json($grafikPengeluaran),
+                        borderWidth: 3,
                         borderColor: '#ef4444',
-                        backgroundColor: 'rgba(239,68,68,0.2)',
+                        backgroundColor: 'rgba(239, 68, 68, 0.2)',
+                        tension: 0.4,
                         fill: true,
-                        tension: 0,
-                        pointRadius: 5,
+                        pointRadius: 5
                     }
                 ]
             },
             options: {
                 responsive: true,
                 plugins: {
-                    legend: {
-                        position: 'top'
-                    },
-                    tooltip: {
-                        callbacks: {
-                            label: function(context) {
-                                return context.dataset.label + ': Rp ' + 
-                                    context.parsed.y.toLocaleString('id-ID');
-                            }
-                        }
-                    }
+                    legend: { display: true },
+                    tooltip: { mode: 'index', intersect: false }
                 },
+                interaction: { mode: 'nearest', axis: 'x', intersect: false },
                 scales: {
-                    x: {
-                        title: {
-                            display: true,
-                            text: 'Bulan'
-                        }
-                    },
                     y: {
                         beginAtZero: true,
-                        title: {
-                            display: true,
-                            text: 'Nominal (Rp)'
-                        },
                         ticks: {
                             callback: function(value) {
-                                return 'Rp ' + value.toLocaleString('id-ID');
+                                return 'Rp ' + value.toLocaleString();
                             }
                         }
                     }
                 }
             }
         });
-
-    });
     </script>
+
 </x-app-layout>

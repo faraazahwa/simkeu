@@ -18,14 +18,19 @@ return new class extends Migration
             $table->integer('jumlah');
             $table->text('keterangan')->nullable();
             $table->timestamps();
+            $table->foreignId('periode_id')->nullable()->constrained()->cascadeOnDelete();
         });
     }
 
-    /**
-     * Reverse the migrations.
-     */
+
     public function down(): void
     {
         Schema::dropIfExists('transaksis');
     }
+
+    public function periode()
+    {
+        return $this->belongsTo(\App\Models\PopulasiAyam::class, 'periode_id');
+    }
+
 };

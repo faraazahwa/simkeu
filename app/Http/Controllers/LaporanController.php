@@ -5,107 +5,95 @@ namespace App\Http\Controllers;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
 use App\Models\Transaksi;
-use Carbon\Carbon;
+use App\Models\Periode;
 
 class LaporanController extends Controller
 {
     public function index(Request $request)
     {
         // ==============================
-        // Ambil input bulan-tahun (format: 2026-02)
+        // DATA PERIODE (YANG SUDAH SELESAI)
         // ==============================
-
-        // Ambil input filter
-        $bulanInput = $request->input('bulan_tahun');
-        $tahunInput = $request->input('tahun');
-
-        // Default tanggal sekarang
-        if ($bulanInput) {
-            $tanggal = Carbon::createFromFormat('Y-m', $bulanInput);
-        } else {
-            $tanggal = Carbon::now();
-        }
-
-        // Tentukan bulan & tahun
-        $bulan = $tanggal->month;
-        $tahun = $tahunInput ?? $tanggal->year;
-
-        // ==============================
-        // LAPORAN BULANAN
-        // ==============================
-
-        $pemasukanBulanan = Transaksi::where('jenis', 'pemasukan')
-            ->whereMonth('tanggal', $bulan)
-            ->whereYear('tanggal', $tahun)
-            ->sum('jumlah');
-
-        $pengeluaranBulanan = Transaksi::where('jenis', 'pengeluaran')
-            ->whereMonth('tanggal', $bulan)
-            ->whereYear('tanggal', $tahun)
-            ->sum('jumlah');
-
-        $labaBulanan = $pemasukanBulanan - $pengeluaranBulanan;
-
-        // ==============================
-        // DETAIL TRANSAKSI BULANAN
-        // ==============================
-
-        $detailBulanan = Transaksi::whereMonth('tanggal', $bulan)
-            ->whereYear('tanggal', $tahun)
-            ->orderBy('tanggal', 'desc')
+        $periodes = Periode::where('status', 'selesai')
+            ->orderBy('tanggal_selesai', 'desc')
             ->get();
 
+        $periode_id = $request->periode_id ?? optional($periodes->first())->id;
+        $periode = $periode_id ? Periode::find($periode_id) : null;
+
+        $pemasukan = 0;
+        $pengeluaran = 0;
+        $laba = 0;
+        $detail = [];
+
+        if ($periode_id) {
+            $pemasukan = Transaksi::where('periode_id', $periode_id)
+                ->where('jenis', 'pemasukan')
+                ->sum('jumlah');
+
+            $pengeluaran = Transaksi::where('periode_id', $periode_id)
+                ->where('jenis', 'pengeluaran')
+                ->sum('jumlah');
+
+            $laba = $pemasukan - $pengeluaran;
+
+            $detail = Transaksi::where('periode_id', $periode_id)
+                ->orderBy('tanggal', 'desc')
+                ->get();
+        }
+
+
         // ==============================
-        // LAPORAN TAHUNAN
+        // 🔥 TAMBAHAN: LAPORAN TAHUNAN
         // ==============================
 
-        $pemasukanTahunan = Transaksi::where('jenis', 'pemasukan')
-            ->whereYear('tanggal', $tahun)
+        $tahun = $request->tahun ?? date('Y');
+
+        // total tahunan
+        $pemasukanTahunan = Transaksi::whereYear('tanggal', $tahun)
+            ->where('jenis', 'pemasukan')
             ->sum('jumlah');
 
-        $pengeluaranTahunan = Transaksi::where('jenis', 'pengeluaran')
-            ->whereYear('tanggal', $tahun)
+        $pengeluaranTahunan = Transaksi::whereYear('tanggal', $tahun)
+            ->where('jenis', 'pengeluaran')
             ->sum('jumlah');
 
         $labaTahunan = $pemasukanTahunan - $pengeluaranTahunan;
 
-        // ==============================
-        // REKAP 12 BULAN DALAM 1 TAHUN
-        // ==============================
-
+        // rekap bulanan
         $rekapTahunan = [];
 
-        for ($i = 1; $i <= 12; $i++) {
+        for ($bulan = 1; $bulan <= 12; $bulan++) {
 
-            $pemasukan = Transaksi::where('jenis', 'pemasukan')
-                ->whereYear('tanggal', $tahun)
-                ->whereMonth('tanggal', $i)
+            $pemasukanBulan = Transaksi::whereYear('tanggal', $tahun)
+                ->whereMonth('tanggal', $bulan)
+                ->where('jenis', 'pemasukan')
                 ->sum('jumlah');
 
-            $pengeluaran = Transaksi::where('jenis', 'pengeluaran')
-                ->whereYear('tanggal', $tahun)
-                ->whereMonth('tanggal', $i)
+            $pengeluaranBulan = Transaksi::whereYear('tanggal', $tahun)
+                ->whereMonth('tanggal', $bulan)
+                ->where('jenis', 'pengeluaran')
                 ->sum('jumlah');
 
             $rekapTahunan[] = [
-                'bulan' => $i,
-                'pemasukan' => $pemasukan,
-                'pengeluaran' => $pengeluaran,
-                'laba' => $pemasukan - $pengeluaran,
+                'bulan' => $bulan,
+                'pemasukan' => $pemasukanBulan,
+                'pengeluaran' => $pengeluaranBulan,
+                'laba' => $pemasukanBulan - $pengeluaranBulan
             ];
         }
 
-        // ==============================
-        // Kirim ke View
-        // ==============================
 
         return view('laporan.index', compact(
-            'bulan',
+            'periodes',
+            'periode',
+            'pemasukan',
+            'pengeluaran',
+            'laba',
+            'detail',
+
+            // 🔥 WAJIB TAMBAH INI
             'tahun',
-            'pemasukanBulanan',
-            'pengeluaranBulanan',
-            'labaBulanan',
-            'detailBulanan',
             'pemasukanTahunan',
             'pengeluaranTahunan',
             'labaTahunan',
@@ -113,74 +101,90 @@ class LaporanController extends Controller
         ));
     }
 
-        public function exportPdf(Request $request)
-    {
-        $bulanInput = $request->input('bulan_tahun');
 
-        if ($bulanInput) {
-            $tanggal = \Carbon\Carbon::createFromFormat('Y-m', $bulanInput);
-        } else {
-            $tanggal = \Carbon\Carbon::now();
+    // ==========================================
+    // EXPORT PDF PER PERIODE
+    // ==========================================
+
+    public function exportPdf(Request $request)
+    {
+
+        $periode_id = $request->periode_id;
+
+        $periode = Periode::find($periode_id);
+
+        if (!$periode) {
+            return redirect()->route('laporan');
         }
 
-        $bulan = $tanggal->month;
-        $tahun = $tanggal->year;
-
-        $pemasukanBulanan = \App\Models\Transaksi::where('jenis', 'pemasukan')
-            ->whereMonth('tanggal', $bulan)
-            ->whereYear('tanggal', $tahun)
-            ->sum('jumlah');
-
-        $pengeluaranBulanan = \App\Models\Transaksi::where('jenis', 'pengeluaran')
-            ->whereMonth('tanggal', $bulan)
-            ->whereYear('tanggal', $tahun)
-            ->sum('jumlah');
-
-        $labaBulanan = $pemasukanBulanan - $pengeluaranBulanan;
-
-        $detailBulanan = \App\Models\Transaksi::whereMonth('tanggal', $bulan)
-            ->whereYear('tanggal', $tahun)
-            ->orderBy('tanggal', 'desc')
-            ->get();
-
-        $pdf = Pdf::loadView('laporan.pdf', compact(
-            'bulan',
-            'tahun',
-            'pemasukanBulanan',
-            'pengeluaranBulanan',
-            'labaBulanan',
-            'detailBulanan'
-        ));
-
-        return $pdf->download('laporan-bulanan-'.$bulan.'-'.$tahun.'.pdf');
-    }
-
-    public function exportTahunan(Request $request)
-    {
-        $tahun = $request->tahun ?? date('Y');
-
-        // Total Tahunan
-        $pemasukanTahunan = \App\Models\Transaksi::whereYear('tanggal', $tahun)
+        $pemasukan = Transaksi::where('periode_id', $periode_id)
             ->where('jenis', 'pemasukan')
             ->sum('jumlah');
 
-        $pengeluaranTahunan = \App\Models\Transaksi::whereYear('tanggal', $tahun)
+        $pengeluaran = Transaksi::where('periode_id', $periode_id)
             ->where('jenis', 'pengeluaran')
             ->sum('jumlah');
 
+        $laba = $pemasukan - $pengeluaran;
+
+        $detail = Transaksi::where('periode_id', $periode_id)
+            ->orderBy('tanggal', 'desc')
+            ->get();
+
+
+        $pdf = Pdf::loadView('laporan.pdf', compact(
+            'periode',
+            'pemasukan',
+            'pengeluaran',
+            'laba',
+            'detail'
+        ));
+
+        return $pdf->download('laporan-periode-' . $periode->periode . '.pdf');
+    }
+
+
+    // ==========================================
+    // LAPORAN TAHUNAN
+    // ==========================================
+
+    public function exportTahunan(Request $request)
+    {
+
+        $tahun = $request->tahun ?? date('Y');
+
+
+        // TOTAL PEMASUKAN
+
+        $pemasukanTahunan = Transaksi::whereYear('tanggal', $tahun)
+            ->where('jenis', 'pemasukan')
+            ->sum('jumlah');
+
+
+        // TOTAL PENGELUARAN
+
+        $pengeluaranTahunan = Transaksi::whereYear('tanggal', $tahun)
+            ->where('jenis', 'pengeluaran')
+            ->sum('jumlah');
+
+
         $labaTahunan = $pemasukanTahunan - $pengeluaranTahunan;
 
-        // Rekap 12 bulan
+
+        // ==============================
+        // REKAP PER BULAN
+        // ==============================
+
         $rekapTahunan = [];
 
         for ($bulan = 1; $bulan <= 12; $bulan++) {
 
-            $pemasukan = \App\Models\Transaksi::whereYear('tanggal', $tahun)
+            $pemasukan = Transaksi::whereYear('tanggal', $tahun)
                 ->whereMonth('tanggal', $bulan)
                 ->where('jenis', 'pemasukan')
                 ->sum('jumlah');
 
-            $pengeluaran = \App\Models\Transaksi::whereYear('tanggal', $tahun)
+            $pengeluaran = Transaksi::whereYear('tanggal', $tahun)
                 ->whereMonth('tanggal', $bulan)
                 ->where('jenis', 'pengeluaran')
                 ->sum('jumlah');
@@ -193,7 +197,8 @@ class LaporanController extends Controller
             ];
         }
 
-        $pdf = \Barryvdh\DomPDF\Facade\Pdf::loadView(
+
+        $pdf = Pdf::loadView(
             'laporan.pdf_tahunan',
             compact(
                 'tahun',
@@ -206,5 +211,4 @@ class LaporanController extends Controller
 
         return $pdf->download('laporan-tahunan-' . $tahun . '.pdf');
     }
-
 }
