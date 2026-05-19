@@ -21,7 +21,8 @@
     <link href="https://fonts.bunny.net/css?family=figtree:400,500,600&display=swap" rel="stylesheet" />
 
     <!-- Vite -->
-    @vite(['resources/css/app.css', 'resources/js/app.js'])
+    <link rel="stylesheet" href="{{ asset('build/assets/app-B4IN1SXa.css') }}">
+    <script src="{{ asset('build/assets/app-CWQ9vW1m.js') }}"></script>
 </head>
 
 <body class="font-sans antialiased bg-gray-100 dark:bg-gray-900 transition-colors duration-300">

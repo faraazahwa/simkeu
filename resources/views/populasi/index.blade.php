@@ -343,13 +343,20 @@ document.getElementById("formMati")?.addEventListener("submit", async function(e
             body: formData
         });
 
-        if (!res.ok) throw new Error();
+        const data = await res.json();
 
-        notif("✅ Update berhasil");
+        if (!res.ok) {
+            notif("❌ " + data.message, "error");
+            closeMatiModal();
+            return;
+        }
+
+        notif("✅ " + data.message);
         closeMatiModal();
 
     } catch {
         notif("❌ gagal update");
+        closeMatiModal();
     }
 });
 

@@ -108,7 +108,10 @@ class PopulasiController extends Controller
         $populasi = Populasi::findOrFail($id);
 
         if ($populasi->status != 'aktif') {
-            return back()->with('error', 'Periode sudah selesai.');
+            return response()->json([
+                'success' => false,
+                'message' => 'Periode sudah selesai.'
+            ], 422);
         }
 
         $request->validate([
@@ -116,7 +119,10 @@ class PopulasiController extends Controller
         ]);
 
         if ($request->ayam_mati > $populasi->ayam_masuk) {
-            return back()->with('error', 'Ayam mati tidak boleh lebih dari ayam masuk.');
+            return response()->json([
+                'success' => false,
+                'message' => 'Ayam mati tidak boleh lebih dari ayam masuk.'
+            ], 422);
         }
 
         $populasi->update([
