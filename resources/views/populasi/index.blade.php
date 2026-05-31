@@ -277,11 +277,16 @@ document.getElementById("formPopulasi")?.addEventListener("submit", async functi
     // 🔥 OFFLINE MODE
     if (isOffline()) {
 
+        const data = Object.fromEntries(formData);
+
+        // 🔥 JANGAN SIMPAN TOKEN KE QUEUE
+        delete data._token;
+
         addToQueue({
             type: "populasi",
             url: this.action,
             method: "POST",
-            data: Object.fromEntries(formData)
+            data: data
         });
 
         notif("📌 Disimpan offline");

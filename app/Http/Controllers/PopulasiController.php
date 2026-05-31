@@ -56,14 +56,24 @@ class PopulasiController extends Controller
 
         try {
 
-            //update atau create periode (ANTI DUPLIKAT)
+            // 🔥 CEK DULU APAKAH PERIODE SUDAH ADA
+            $periodeLama = Periode::where('periode', $request->periode)->first();
+
+            if ($periodeLama) {
+                return response()->json([
+                    'success' => true,
+                    'message' => 'Periode sudah ada'
+                ]);
+            }
+
+            // BARU BUAT PERIODE
             $periode = Periode::create([
                 'client_id' => uniqid(),
                 'periode' => $request->periode,
                 'tanggal_mulai' => $request->tanggal_mulai,
                 'status' => 'aktif'
             ]);
-            
+
             // nonaktifkan periode lama
             Periode::where('id', '!=', $periode->id)
                 ->where('status', 'aktif')
@@ -72,7 +82,6 @@ class PopulasiController extends Controller
                     'tanggal_selesai' => now()
                 ]);
 
-            // update atau create populasi (INI INTI FIX KAMU)
             Populasi::updateOrCreate(
                 ['periode_id' => $periode->id],
                 [
@@ -171,13 +180,17 @@ class PopulasiController extends Controller
                 ]);
             }
 
-            Transaksi::create([
-                'periode_id' => $periode?->id,
-                'tanggal' => $request->tanggal_panen,
-                'jenis' => 'pemasukan',
-                'jumlah' => $request->total_pembayaran,
-                'keterangan' => 'Panen ' . ($periode?->periode ?? '')
-            ]);
+            Transaksi::updateOrCreate(
+                [
+                    'periode_id' => $periode?->id,
+                    'jenis' => 'pemasukan'
+                ],
+                [
+                    'tanggal' => $request->tanggal_panen,
+                    'jumlah' => $request->total_pembayaran,
+                    'keterangan' => 'Panen ' . ($periode?->periode ?? '')
+                ]
+            );
         });
 
         if ($request->expectsJson()) {

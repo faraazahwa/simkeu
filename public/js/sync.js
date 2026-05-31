@@ -59,8 +59,15 @@ window.addToQueue = function (item) {
 // =============================
 async function syncQueue() {
 
-    if (isOffline()) {
-        console.log("⛔ SKIP SYNC - MASIH OFFLINE");
+    // 🔥 LANGSUNG BERHENTI JIKA WIFI MATI
+    if (!navigator.onLine) {
+        console.log("⛔ WIFI MATI - SKIP SYNC");
+        return;
+    }
+
+    // 🔥 BERHENTI JIKA FORCE OFFLINE
+    if (window.SyncState.forceOffline === true) {
+        console.log("⛔ FORCE OFFLINE - SKIP SYNC");
         return;
     }
 
@@ -88,10 +95,15 @@ async function syncQueue() {
                     formData.append(key, item.data[key]);
                 }
 
+                // 🔥 SELALU PAKAI TOKEN TERBARU
+                const csrf = document.querySelector('meta[name="csrf-token"]').content;
+
+                formData.append("_token", csrf);
+
                 response = await fetch(item.url, {
                     method: "POST",
                     headers: {
-                        "X-CSRF-TOKEN": document.querySelector('meta[name="csrf-token"]').content
+                        "X-CSRF-TOKEN": csrf
                     },
                     body: formData
                 });
@@ -174,6 +186,17 @@ window.addEventListener("online", async () => {
 // LOAD
 // =============================
 window.addEventListener("load", () => {
+
+    if (!navigator.onLine) {
+        console.log("⛔ OFFLINE - SKIP LOAD SYNC");
+        return;
+    }
+
+    if (window.SyncState.forceOffline === true) {
+        console.log("⛔ FORCE OFFLINE - SKIP LOAD SYNC");
+        return;
+    }
+
     console.log("🔄 LOAD → CEK QUEUE");
     syncQueue();
 });
@@ -182,10 +205,13 @@ window.addEventListener("load", () => {
 // TAB ACTIVE
 // =============================
 document.addEventListener("visibilitychange", () => {
+
+    if (!navigator.onLine) return;
+
+    if (window.SyncState.forceOffline === true) return;
+
     if (document.visibilityState === "visible") {
-        if (!isOffline()) {
-            console.log("👀 TAB AKTIF → CEK SYNC");
-            syncQueue();
-        }
+        console.log("👀 TAB AKTIF → CEK SYNC");
+        syncQueue();
     }
 });
