@@ -43,6 +43,21 @@ class PopulasiController extends Controller
             'ayam_masuk' => 'required|numeric',
         ]);
 
+        // =============================
+        // CEK DUPLIKAT DULU
+        // =============================
+        $periodeLama = Periode::where('periode', $request->periode)->first();
+
+        if ($periodeLama) {
+            return response()->json([
+                'success' => true,
+                'message' => 'Periode sudah ada'
+            ]);
+        }
+
+        // =============================
+        // CEK PERIODE AKTIF
+        // =============================
         $periodeAktif = Periode::where('status', 'aktif')->first();
 
         if ($periodeAktif) {
@@ -56,17 +71,6 @@ class PopulasiController extends Controller
 
         try {
 
-            // 🔥 CEK DULU APAKAH PERIODE SUDAH ADA
-            $periodeLama = Periode::where('periode', $request->periode)->first();
-
-            if ($periodeLama) {
-                return response()->json([
-                    'success' => true,
-                    'message' => 'Periode sudah ada'
-                ]);
-            }
-
-            // BARU BUAT PERIODE
             $periode = Periode::create([
                 'client_id' => uniqid(),
                 'periode' => $request->periode,
@@ -74,7 +78,6 @@ class PopulasiController extends Controller
                 'status' => 'aktif'
             ]);
 
-            // nonaktifkan periode lama
             Periode::where('id', '!=', $periode->id)
                 ->where('status', 'aktif')
                 ->update([
@@ -109,6 +112,7 @@ class PopulasiController extends Controller
             ], 500);
         }
     }
+
     // =================
     // UPDATE AYAM MATI
     // =================

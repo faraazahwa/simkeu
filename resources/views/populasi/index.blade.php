@@ -184,7 +184,10 @@
 ========================= */
 
 function isOffline() {
-    return window.SyncState?.forceOffline === true;
+    return (
+        window.SyncState?.forceOffline === true ||
+        navigator.onLine === false
+    );
 }
 
 /* =========================
