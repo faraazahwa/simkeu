@@ -108,7 +108,13 @@ function isOffline() {
 }
 
 function notif(msg) {
-    alert(msg); // paling stabil (hindari blank error DOM)
+
+    if (typeof tampilkanNotif === "function") {
+        tampilkanNotif(msg, "success");
+        return;
+    }
+
+    console.log(msg);
 }
 
 function saveLocal(key, data) {

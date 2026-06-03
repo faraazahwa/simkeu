@@ -1,4 +1,4 @@
-const CACHE_NAME = "sim-keuangan-v1";
+const CACHE_NAME = "sim-keuangan-v2";
 
 // ================= INSTALL =================
 self.addEventListener("install", (event) => {

@@ -5,7 +5,8 @@ const savedOffline = localStorage.getItem("forceOffline");
 
 window.SyncState = {
     forceOffline: savedOffline === "true",
-    wasOffline: false
+    wasOffline: false,
+    syncing: false
 };
 
 // =============================
@@ -59,105 +60,127 @@ window.addToQueue = function (item) {
 // =============================
 async function syncQueue() {
 
-    // 🔥 LANGSUNG BERHENTI JIKA WIFI MATI
-    if (!navigator.onLine) {
-        console.log("⛔ WIFI MATI - SKIP SYNC");
+    if (window.SyncState.syncing) {
+        console.log("⛔ SYNC SUDAH BERJALAN");
         return;
     }
 
-    // 🔥 BERHENTI JIKA FORCE OFFLINE
-    if (window.SyncState.forceOffline === true) {
-        console.log("⛔ FORCE OFFLINE - SKIP SYNC");
-        return;
-    }
+    window.SyncState.syncing = true;
 
-    let queue = getQueue();
-    if (!queue.length) return;
+    try {
 
-    console.log("🚀 MULAI SYNC:", queue);
+        if (!navigator.onLine) {
+            console.log("⛔ WIFI MATI - SKIP SYNC");
+            return;
+        }
 
-    let sisa = [];
+        if (window.SyncState.forceOffline === true) {
+            console.log("⛔ FORCE OFFLINE - SKIP SYNC");
+            return;
+        }
 
-    for (let item of queue) {
+        let queue = getQueue();
 
-        try {
+        if (!queue.length) {
+            return;
+        }
 
-            let response;
+        console.log("🚀 MULAI SYNC:", queue);
 
-            // =============================
-            // FORM DATA
-            // =============================
-            if (["mati", "panen", "populasi"].includes(item.type)) {
+        let sisa = [];
 
-                const formData = new FormData();
+        for (let item of queue) {
 
-                for (let key in item.data) {
-                    formData.append(key, item.data[key]);
+            try {
+
+                let response;
+
+                // =============================
+                // FORM DATA
+                // =============================
+                if (["mati", "panen", "populasi"].includes(item.type)) {
+
+                    const formData = new FormData();
+
+                    for (let key in item.data) {
+                        formData.append(key, item.data[key]);
+                    }
+
+                    const csrf = document
+                        .querySelector('meta[name="csrf-token"]')
+                        .content;
+
+                    formData.append("_token", csrf);
+
+                    response = await fetch(item.url, {
+                        method: "POST",
+                        headers: {
+                            "X-CSRF-TOKEN": csrf
+                        },
+                        body: formData
+                    });
                 }
 
-                // 🔥 SELALU PAKAI TOKEN TERBARU
-                const csrf = document.querySelector('meta[name="csrf-token"]').content;
+                // =============================
+                // JSON
+                // =============================
+                if (["transaksi", "profil", "theme"].includes(item.type)) {
 
-                formData.append("_token", csrf);
+                    response = await fetch(item.url, {
+                        method: "POST",
+                        headers: {
+                            "Content-Type": "application/json",
+                            "X-CSRF-TOKEN": document
+                                .querySelector('meta[name="csrf-token"]')
+                                .content
+                        },
+                        body: JSON.stringify(item.data)
+                    });
+                }
 
-                response = await fetch(item.url, {
-                    method: "POST",
-                    headers: {
-                        "X-CSRF-TOKEN": csrf
-                    },
-                    body: formData
-                });
+                if (!response || !response.ok) {
+
+                    const text = response
+                        ? await response.text()
+                        : "NO RESPONSE";
+
+                    console.error("❌ GAGAL:", item, text);
+
+                    throw new Error();
+                }
+
+                console.log("✅ SUCCESS:", item.type);
+
+            } catch (err) {
+
+                console.warn("❌ MASUK ULANG QUEUE:", item);
+
+                sisa.push(item);
             }
-
-            // =============================
-            // JSON
-            // =============================
-            if (["transaksi", "profil", "theme"].includes(item.type)) {
-
-                response = await fetch(item.url, {
-                    method: "POST",
-                    headers: {
-                        "Content-Type": "application/json",
-                        "X-CSRF-TOKEN": document.querySelector('meta[name="csrf-token"]').content
-                    },
-                    body: JSON.stringify(item.data)
-                });
-            }
-
-            if (!response || !response.ok) {
-                const text = response ? await response.text() : "NO RESPONSE";
-                console.error("❌ GAGAL:", item, text);
-                throw new Error();
-            }
-
-            console.log("✅ SUCCESS:", item.type);
-
-        } catch (err) {
-            console.warn("❌ MASUK ULANG QUEUE:", item);
-            sisa.push(item);
         }
+
+        if (sisa.length > 0) {
+
+            setQueue(sisa);
+
+            console.log("⚠️ MASIH ADA DATA BELUM SYNC");
+
+        } else {
+            
+            localStorage.removeItem("offlineQueue");
+
+            console.log("✅ SEMUA DATA BERHASIL SYNC");
+
+            if (typeof tampilkanNotif === "function") {
+                tampilkanNotif("Data berhasil disinkronkan", "success");
+            }
+        }
+
+    } finally {
+
+        // 🔓 WAJIB ADA
+        window.SyncState.syncing = false;
     }
-
-    // =============================
-// UPDATE QUEUE
-// =============================
-if (sisa.length > 0) {
-    setQueue(sisa);
-
-    console.log("⚠️ MASIH ADA DATA BELUM SYNC");
-
-} else {
-    localStorage.removeItem("offlineQueue");
-
-    console.log("✅ SEMUA DATA BERHASIL SYNC");
-
-    // 🔥 TAMBAHKAN NOTIF DI SINI
-    if (typeof notif === "function") {
-        notif("✅ Data berhasil disinkronkan");
-    } else {
-        alert("Data berhasil disinkronkan");
-    }
-}
 }
 
 // =============================
@@ -182,36 +205,36 @@ window.addEventListener("online", async () => {
     }
 });
 
-// =============================
-// LOAD
-// =============================
-window.addEventListener("load", () => {
+// // =============================
+// // LOAD
+// // =============================
+// window.addEventListener("load", () => {
 
-    if (!navigator.onLine) {
-        console.log("⛔ OFFLINE - SKIP LOAD SYNC");
-        return;
-    }
+//     if (!navigator.onLine) {
+//         console.log("⛔ OFFLINE - SKIP LOAD SYNC");
+//         return;
+//     }
 
-    if (window.SyncState.forceOffline === true) {
-        console.log("⛔ FORCE OFFLINE - SKIP LOAD SYNC");
-        return;
-    }
+//     if (window.SyncState.forceOffline === true) {
+//         console.log("⛔ FORCE OFFLINE - SKIP LOAD SYNC");
+//         return;
+//     }
 
-    console.log("🔄 LOAD → CEK QUEUE");
-    syncQueue();
-});
+//     console.log("🔄 LOAD → CEK QUEUE");
+//     syncQueue();
+// });
 
-// =============================
-// TAB ACTIVE
-// =============================
-document.addEventListener("visibilitychange", () => {
+// // =============================
+// // TAB ACTIVE
+// // =============================
+// document.addEventListener("visibilitychange", () => {
 
-    if (!navigator.onLine) return;
+//     if (!navigator.onLine) return;
 
-    if (window.SyncState.forceOffline === true) return;
+//     if (window.SyncState.forceOffline === true) return;
 
-    if (document.visibilityState === "visible") {
-        console.log("👀 TAB AKTIF → CEK SYNC");
-        syncQueue();
-    }
-});
+//     if (document.visibilityState === "visible") {
+//         console.log("👀 TAB AKTIF → CEK SYNC");
+//         syncQueue();
+//     }
+// });

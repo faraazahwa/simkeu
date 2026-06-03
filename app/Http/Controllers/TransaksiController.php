@@ -27,34 +27,34 @@ class TransaksiController extends Controller
     }
 
     public function store(Request $request)
-{
-    $request->validate([
-        'tanggal' => 'required',
-        'jenis' => 'required',
-        'jumlah' => 'required',
-        'keterangan' => 'required',
-        'periode_id' => 'required'
-    ]);
+    {
+        $request->validate([
+            'tanggal' => 'required',
+            'jenis' => 'required',
+            'jumlah' => 'required',
+            'keterangan' => 'required',
+            'periode_id' => 'required'
+        ]);
 
-    // 🔥 CEK DUPLIKAT (SOLUSI SIMPLE)
-    $cek = Transaksi::where([
-        'tanggal' => $request->tanggal,
-        'jenis' => $request->jenis,
-        'jumlah' => $request->jumlah,
-        'keterangan' => $request->keterangan,
-        'periode_id' => $request->periode_id
-    ])->first();
+        Transaksi::firstOrCreate(
+            [
+                'tanggal' => $request->tanggal,
+                'jenis' => $request->jenis,
+                'jumlah' => $request->jumlah,
+                'keterangan' => $request->keterangan,
+                'periode_id' => $request->periode_id
+            ],
+            [
+                'tanggal' => $request->tanggal,
+                'jenis' => $request->jenis,
+                'jumlah' => $request->jumlah,
+                'keterangan' => $request->keterangan,
+                'periode_id' => $request->periode_id
+            ]
+        );
 
-    if ($cek) {
         return response()->json([
-            'message' => 'duplicate ignored'
+            'message' => 'success'
         ]);
     }
-
-    Transaksi::create($request->all());
-
-    return response()->json([
-        'message' => 'success'
-    ]);
-}
 }

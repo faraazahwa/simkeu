@@ -184,17 +184,11 @@ function showStatus(message, bgColor) {
 // =============================
 // ONLINE / OFFLINE EVENT
 // =============================
-window.addEventListener('offline', () => {
-    window.SyncState.forceOffline = true;
-    window.SyncState.wasOffline = true;
-    showStatus("Anda sedang offline", "bg-rose-500/50");
-});
 
 window.addEventListener('online', async () => {
 
-    console.log("🌐 EVENT ONLINE TERPICU");
+    console.log("🟢 STATUS ONLINE");
 
-    // 🔥 VALIDASI BENARAN KE SERVER
     try {
         await fetch("/ping", { method: "GET" });
 
@@ -202,8 +196,7 @@ window.addEventListener('online', async () => {
 
         showStatus("Koneksi kembali online", "bg-emerald-500/50");
 
-        // optional: langsung sync
-        syncQueue();
+        // ❌ JANGAN SYNC DI SINI
 
     } catch {
         console.log("❌ MASIH OFFLINE SEBENARNYA");

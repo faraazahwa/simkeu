@@ -33,7 +33,13 @@ function isOffline() {
 }
 
 function notif(msg) {
-    alert(msg);
+
+    if (typeof tampilkanNotif === "function") {
+        tampilkanNotif(msg, "success");
+        return;
+    }
+
+    console.log(msg);
 }
 
 
